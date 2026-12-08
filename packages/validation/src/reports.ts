@@ -1,7 +1,7 @@
 import { PLATFORMS, DATE_PRESETS } from "@adcontrol/shared";
 import { z } from "zod";
 
-export const REPORT_DIMENSIONS = ["date", "week", "month", "platform", "brand", "account", "campaign", "ad_set_or_group", "ad"] as const;
+export const REPORT_DIMENSIONS = ["date", "week", "month", "platform", "brand", "account", "campaign", "objective"] as const;
 export const REPORT_METRICS = [
   "spend",
   "impressions",

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const AI_PROVIDERS = ["anthropic", "openai", "gemini"] as const;
+export const AI_PROVIDERS = ["anthropic", "openai", "gemini", "offline"] as const;
 export type AiProviderId = (typeof AI_PROVIDERS)[number];
 
 export const settingsUpdateSchema = z.object({
@@ -45,6 +45,8 @@ export const metaSystemTokenSchema = z.object({
 export const aiChatSchema = z.object({
   conversationId: z.uuid().optional(),
   message: z.string().trim().min(1).max(8000),
+  provider: z.enum(AI_PROVIDERS).optional(),
+  model: z.string().max(100).optional(),
   context: z
     .object({
       preset: z.string().optional(),

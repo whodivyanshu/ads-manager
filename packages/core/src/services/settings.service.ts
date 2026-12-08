@@ -21,7 +21,7 @@ export interface AppSettingsShape {
   "safety.maxBudgetIncreasePercent": number;
   "safety.confirmChangesAbovePercent": number;
   "safety.confirmBudgetAbove": number | null;
-  "ai.provider": "anthropic" | "openai" | "gemini";
+  "ai.provider": "anthropic" | "openai" | "gemini" | "offline";
   "ai.model": string | null;
   "sync.schedules": SyncSchedules;
   "notifications.webhookUrl": string | null;

@@ -1,4 +1,4 @@
-import { adAccounts, brandAdAccounts, brands } from "@adcontrol/database";
+import { adAccounts, brandAdAccounts, brands, googleCampaigns, metaCampaigns } from "@adcontrol/database";
 import { previousPeriod, resolveDateRange, type DateRange, type Platform } from "@adcontrol/shared";
 import type { AnalyticsFilters } from "@adcontrol/validation";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -62,6 +62,8 @@ export async function resolveScope(ctx: Pick<AppContext, "db" | "redis">, filter
     const ids = filters.brandIds.filter((b) => b !== "unassigned");
     accounts = accounts.filter((a) => (a.brandId ? ids.includes(a.brandId) : wantUnassigned));
   }
+  // campaignIds may be internal UUIDs (UI) or provider ids (API/AI) – normalise to provider ids.
+  const campaignIds = await toExternalCampaignIds(ctx, filters.campaignIds ?? []);
   return {
     range,
     previous: filters.compare === false ? null : previousPeriod(range),
@@ -69,7 +71,23 @@ export async function resolveScope(ctx: Pick<AppContext, "db" | "redis">, filter
     timezone,
     accounts,
     accountIds: accounts.map((a) => a.id),
-    campaignIds: filters.campaignIds ?? [],
+    campaignIds,
     objective: filters.objective ?? null,
   };
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function toExternalCampaignIds(ctx: Pick<AppContext, "db">, ids: string[]): Promise<string[]> {
+  if (!ids.length) return [];
+  const uuids = ids.filter((i) => UUID_RE.test(i));
+  const out = ids.filter((i) => !UUID_RE.test(i));
+  if (uuids.length) {
+    const m = await ctx.db.select({ e: metaCampaigns.externalId }).from(metaCampaigns).where(inArray(metaCampaigns.id, uuids));
+    const g = await ctx.db.select({ e: googleCampaigns.externalId }).from(googleCampaigns).where(inArray(googleCampaigns.id, uuids));
+    out.push(...m.map((r) => r.e), ...g.map((r) => r.e));
+    // Unknown UUIDs must not widen the scope to "all campaigns".
+    if (!m.length && !g.length) out.push("__none__");
+  }
+  return out;
 }

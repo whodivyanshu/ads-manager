@@ -174,7 +174,7 @@ export interface ConvertedRow extends DailyCampaignRow {
   convertible: boolean;
 }
 
-async function convertRows(ctx: Ctx, rows: DailyCampaignRow[], target: string, to: string) {
+export async function convertRows(ctx: Ctx, rows: DailyCampaignRow[], target: string, to: string) {
   const currencies = [...new Set(rows.map((r) => r.currency))];
   const lookup = await buildRateLookup(ctx, currencies, target, to);
   const conv = new Converter(lookup, target);
@@ -186,7 +186,7 @@ async function convertRows(ctx: Ctx, rows: DailyCampaignRow[], target: string, t
   return { rows: out, disclosure: conv.disclosure(currencies) };
 }
 
-function aggregate(rows: ConvertedRow[]): MetricsWithDerived & { linkClicks: number; landingPageViews: number; addsToCart: number; initiateCheckouts: number } {
+export function aggregate(rows: ConvertedRow[]): MetricsWithDerived & { linkClicks: number; landingPageViews: number; addsToCart: number; initiateCheckouts: number } {
   const base: BaseMetrics = { spend: 0, impressions: 0, clicks: 0, conversions: 0, conversionValue: 0 };
   let linkClicks = 0,
     lpv = 0,
@@ -251,7 +251,7 @@ export interface ScopeSummary {
   platforms: Platform[];
 }
 
-function scopeSummary(scope: ResolvedScope): ScopeSummary {
+export function scopeSummary(scope: ResolvedScope): ScopeSummary {
   return {
     range: scope.range,
     previous: scope.previous,
@@ -411,7 +411,7 @@ export async function dataFreshness(ctx: Pick<AppContext, "db">, accountIds: str
   };
 }
 
-function groupBy<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
+export function groupBy<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
   const m = new Map<string, T[]>();
   for (const i of items) {
     const k = key(i);

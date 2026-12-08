@@ -1,0 +1,29 @@
+{
+  "name": "@adcontrol/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Domain services, provider integrations (Meta / Google Ads), sync engine, automation engine and AI tools shared by the API and the workers.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": {
+    "@adcontrol/database": "workspace:*",
+    "@adcontrol/provider-types": "workspace:*",
+    "@adcontrol/shared": "workspace:*",
+    "@adcontrol/validation": "workspace:*",
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@aws-sdk/client-s3": "^3.900.0",
+    "@aws-sdk/s3-request-presigner": "^3.900.0",
+    "@google/genai": "^3.8.0",
+    "bullmq": "^5.58.0",
+    "drizzle-orm": "^0.45.4",
+    "ioredis": "^5.7.0",
+    "openai": "^7.71.0",
+    "pino": "^9.9.0",
+    "zod": "^4.1.0"
+  }
+}

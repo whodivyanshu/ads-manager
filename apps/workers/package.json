@@ -1,0 +1,24 @@
+{
+  "name": "@adcontrol/workers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@adcontrol/core": "workspace:*",
+    "@adcontrol/database": "workspace:*",
+    "@adcontrol/shared": "workspace:*",
+    "@sentry/node": "^10.0.0",
+    "bullmq": "^5.58.0",
+    "drizzle-orm": "^0.45.4",
+    "ioredis": "^5.7.0"
+  },
+  "devDependencies": {
+    "tsup": "^8.5.0"
+  }
+}

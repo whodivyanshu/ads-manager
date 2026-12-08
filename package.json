@@ -1,0 +1,32 @@
+{
+  "name": "adcontrol",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AdControl – unified Meta Ads + Google Ads management platform",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
+    "dev:api": "pnpm --filter @adcontrol/api dev",
+    "dev:web": "pnpm --filter @adcontrol/web dev",
+    "dev:workers": "pnpm --filter @adcontrol/workers dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "pnpm --filter @adcontrol/database generate",
+    "db:migrate": "pnpm --filter @adcontrol/database migrate",
+    "db:seed": "pnpm --filter @adcontrol/database seed",
+    "db:studio": "pnpm --filter @adcontrol/database studio",
+    "user:create": "pnpm --filter @adcontrol/api user:create"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

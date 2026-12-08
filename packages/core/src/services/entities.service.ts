@@ -522,6 +522,7 @@ export async function listGoogleKeywords(ctx: Ctx, opts: ChildListOptions & { ne
         adGroupName: groupName,
         level: k.level,
         criterionId: k.criterionId,
+        insightsEntityId: `${groupExternalId}~${k.criterionId}`,
         text: k.text,
         matchType: k.matchType,
         negative: k.negative,

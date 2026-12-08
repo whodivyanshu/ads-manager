@@ -106,7 +106,20 @@ function insightsRange(jobType: SyncJobType, tz: string, reconciliationDays: num
 /** Executes one sync job (called by the platform sync workers). Throws to let BullMQ retry. */
 export async function runSyncJob(ctx: AppContext, payload: SyncJobPayload, meta: { attempt: number; maxAttempts: number }): Promise<SyncStats> {
   const started = Date.now();
-  await ctx.db.update(syncJobs).set({ status: "running", startedAt: new Date(), attempts: meta.attempt }).where(eq(syncJobs.id, payload.syncJobId));
+  const [record] = await ctx.db
+    .update(syncJobs)
+    .set({ status: "running", startedAt: new Date(), attempts: meta.attempt })
+    .where(eq(syncJobs.id, payload.syncJobId))
+    .returning({ id: syncJobs.id });
+  // The job record or its account was deleted after enqueueing: nothing to do, never retry.
+  if (!record) throw new UnrecoverableError(`Sync job ${payload.syncJobId} no longer exists`);
+  if (payload.adAccountId) {
+    const [acc] = await ctx.db.select({ id: adAccounts.id, managed: adAccounts.isManaged, deletedAt: adAccounts.deletedAt }).from(adAccounts).where(eq(adAccounts.id, payload.adAccountId)).limit(1);
+    if (!acc || acc.deletedAt || (!acc.managed && payload.jobType !== "account_status")) {
+      await ctx.db.update(syncJobs).set({ status: "cancelled", error: "Account is no longer managed", finishedAt: new Date() }).where(eq(syncJobs.id, payload.syncJobId));
+      throw new UnrecoverableError("Account is no longer managed");
+    }
+  }
   const lockKey = payload.adAccountId ? `adcontrol:lock:sync-account:${payload.adAccountId}` : null;
   if (lockKey) {
     const ok = await ctx.redis.set(lockKey, payload.syncJobId, "PX", 30 * 60_000, "NX");

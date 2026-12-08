@@ -6,3 +6,6 @@ onlyBuiltDependencies:
   - sharp
   - "@tailwindcss/oxide"
   - unrs-resolver
+overrides:
+  # One OpenTelemetry API version (the range @sentry/node supports) so drizzle-orm resolves to a single copy.
+  "@opentelemetry/api": "1.9.1"

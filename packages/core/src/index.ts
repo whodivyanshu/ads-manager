@@ -14,6 +14,7 @@ export * as sandbox from "./integrations/sandbox";
 export { buildMetaAuthorizeUrl, assertMetaAppConfigured, META_REQUIRED_PERMISSIONS, META_OPTIONAL_PERMISSIONS } from "./integrations/meta/meta.auth";
 export { buildGoogleAuthorizeUrl, assertGoogleAppConfigured } from "./integrations/google/google.auth";
 export { GaqlError, validateGaql, gaql } from "./integrations/google/google.gaql";
+export { META_BREAKDOWN_SETS } from "./integrations/meta/meta.insights";
 
 // Domain services (namespaced to keep names unambiguous)
 export * as auth from "./services/auth.service";

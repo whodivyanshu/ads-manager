@@ -147,7 +147,8 @@ export const googleKeywordsCreateSchema = z.object({
     .min(1)
     .max(500),
   cpcBid: moneyUnits.optional(),
-  status: z.enum(["PAUSED", "ENABLED"]).default("ENABLED"),
+  /** New keywords start PAUSED unless the user explicitly enables them. */
+  status: z.enum(["PAUSED", "ENABLED"]).default("PAUSED"),
 });
 export type GoogleKeywordsCreateInput = z.infer<typeof googleKeywordsCreateSchema>;
 

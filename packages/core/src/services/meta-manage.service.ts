@@ -1,4 +1,4 @@
-import { metaAdSets, metaAds, metaCampaigns, metaCreatives } from "@adcontrol/database";
+import { metaAdSets, metaAds, metaAudiences, metaCampaigns, metaCreatives } from "@adcontrol/database";
 import { AppError, ERROR_CODES, notFound, unitsToMetaMinor } from "@adcontrol/shared";
 import type {
   MetaAdCreateInput,
@@ -10,7 +10,7 @@ import type {
   MetaCreativeSpecInput,
   MetaTargetingInput,
 } from "@adcontrol/validation";
-import { eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Actor, AppContext } from "../context";
 import { isProviderError } from "../errors";
 import type { MetaGraphClient } from "../integrations/meta/meta.client";
@@ -25,6 +25,8 @@ import {
   getMetaCampaign,
   getMetaCreative,
   getMetaCreativePreview,
+  listMetaPages,
+  listMetaPixels,
   updateMetaObject,
 } from "../integrations/meta/meta.resources";
 import { upsertMetaAdSets, upsertMetaAds, upsertMetaCampaigns, upsertMetaCreatives } from "../integrations/meta/meta.sync";
@@ -399,4 +401,35 @@ export async function creativePreview(ctx: Ctx, creativeId: string, adFormat?: s
 export async function listCreatives(ctx: Pick<AppContext, "db">, adAccountId?: string) {
   const q = ctx.db.select().from(metaCreatives);
   return adAccountId ? q.where(eq(metaCreatives.adAccountId, adAccountId)) : q;
+}
+
+/**
+ * Identities and tracking assets needed by the campaign/ad builders: Facebook Pages (with linked Instagram accounts),
+ * pixels/datasets and synced custom audiences. Pages and pixels are read live because they change outside ad accounts.
+ */
+export async function accountAssets(ctx: Ctx, adAccountId: string) {
+  const { account, client } = await accountClient(ctx, adAccountId);
+  const warnings: string[] = [];
+  const pages = await listMetaPages(client).catch((err) => {
+    warnings.push(`Pages could not be listed: ${isProviderError(err) ? (err.userMessage ?? err.message) : String(err)}`);
+    return [];
+  });
+  const pixels = await listMetaPixels(client, account.externalId).catch((err) => {
+    warnings.push(`Pixels could not be listed: ${isProviderError(err) ? (err.userMessage ?? err.message) : String(err)}`);
+    return [];
+  });
+  const audiences = await ctx.db
+    .select({ id: metaAudiences.id, externalId: metaAudiences.externalId, name: metaAudiences.name, subtype: metaAudiences.subtype, lower: metaAudiences.approximateCountLower, upper: metaAudiences.approximateCountUpper })
+    .from(metaAudiences)
+    .where(and(eq(metaAudiences.adAccountId, adAccountId), isNull(metaAudiences.deletedAt)))
+    .orderBy(asc(metaAudiences.name));
+  return {
+    pages: pages.map((p) => {
+      const ig = (p as { instagram_business_account?: { id: string; username?: string } }).instagram_business_account;
+      return { id: p.id, name: p.name, instagram: ig ? { id: ig.id, username: ig.username ?? null } : null };
+    }),
+    pixels: pixels.map((p) => ({ id: p.id, name: p.name, lastFiredTime: (p as { last_fired_time?: string }).last_fired_time ?? null })),
+    audiences,
+    warnings,
+  };
 }

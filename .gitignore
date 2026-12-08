@@ -14,3 +14,4 @@ storage/
 *.tsbuildinfo
 next-env.d.ts
 backups/
+dump.rdb

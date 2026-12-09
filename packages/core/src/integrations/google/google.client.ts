@@ -43,6 +43,10 @@ export interface MutateOptions {
   operation?: string;
 }
 
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+/** True when any operation creates a resource (mutating with `create` is not idempotent). */
+const hasCreate = (operations: Record<string, unknown>[]) => operations.some((op) => isRecord(op) && "create" in op);
+
 export const normalizeCustomerId = (id: string) => id.replace(/-/g, "").trim();
 
 export function isValidCustomerId(id: string): boolean {
@@ -180,7 +184,7 @@ export class GoogleAdsClient {
         responseContentType: opts.responseContentType ?? "MUTABLE_RESOURCE",
       },
       opts.operation ?? `${service}.mutate`,
-      false,
+      !hasCreate(operations),
     );
   }
 
@@ -197,7 +201,7 @@ export class GoogleAdsClient {
         responseContentType: opts.responseContentType ?? "RESOURCE_NAME_ONLY",
       },
       opts.operation ?? "googleAds.mutate",
-      false,
+      !mutateOperations.some((op) => hasCreate(Object.values(op).filter(isRecord))),
     );
   }
 
@@ -214,6 +218,7 @@ export class GoogleAdsClient {
       attempt++;
       const started = performance.now();
       let status: number | undefined;
+      let sent = false;
       try {
         const token = await this.cfg.getAccessToken();
         const headers: Record<string, string> = {
@@ -222,6 +227,7 @@ export class GoogleAdsClient {
           "content-type": "application/json",
         };
         if (this.cfg.loginCustomerId && !skipLoginCustomer) headers["login-customer-id"] = normalizeCustomerId(this.cfg.loginCustomerId);
+        sent = true;
         const res = await this.cfg.fetch(url, {
           method,
           headers,
@@ -255,8 +261,21 @@ export class GoogleAdsClient {
         });
         return parsed as T;
       } catch (e) {
-        const error =
+        let error =
           e instanceof ProviderError ? e : new ProviderError({ platform: "google", kind: "transient", message: e instanceof Error ? scrubSecrets(e.message) : "Network error" });
+        // A create that timed out or hit a server error may still have been applied (mutates are atomic, but the
+        // response can be lost).
+        if (!idempotent && sent && error.kind === "transient" && (status === undefined || status >= 500)) {
+          error = new ProviderError({
+            platform: "google",
+            kind: error.kind,
+            message: `${error.message} – no reliable response from Google Ads, so this create may or may not have been applied. Refresh the account before retrying to avoid a duplicate.`,
+            httpStatus: error.httpStatus,
+            code: error.code,
+            requestId: error.requestId,
+            details: { outcomeUnknown: true, errors: error.details },
+          });
+        }
         this.logger.log({
           platform: "google",
           adAccountId: this.cfg.adAccountId,
@@ -271,7 +290,9 @@ export class GoogleAdsClient {
           errorMessage: error.message,
           attempt,
         });
-        const retryable = error.retryable && (idempotent || error.kind === "rate_limit" || status === undefined);
+        // Reads and updates (absolute values) are retried on retryable failures. Creates only when Google rejected the
+        // call outright (rate limited) or it never left this process; never after a timeout or 5xx (duplicate risk).
+        const retryable = error.retryable && (idempotent || error.kind === "rate_limit" || !sent);
         if (!retryable || attempt > maxRetries) throw error;
         if (error.retryAfterMs && error.retryAfterMs > 120_000) throw error;
         await this.sleep(error.retryAfterMs ?? backoffDelay(attempt - 1, 1000, 30_000));

@@ -169,7 +169,8 @@ export class MetaGraphClient {
   async postMultipart<T>(path: string, form: FormData, operation?: string): Promise<T> {
     form.set("access_token", this.cfg.accessToken);
     if (this.appsecretProof) form.set("appsecret_proof", this.appsecretProof);
-    return this.send<T>("POST", this.url(path), { method: "POST", body: form }, operation);
+    // Uploads create objects (images/videos): never repeat one whose outcome is unknown.
+    return this.send<T>("POST", this.url(path), { method: "POST", body: form }, operation, false);
   }
 
   private async request<T>(method: "GET" | "POST" | "DELETE", path: string, params: Params, operation?: string): Promise<T> {
@@ -187,10 +188,13 @@ export class MetaGraphClient {
         body: toSearchParams({ ...params, ...auth }).toString(),
       };
     }
-    return this.send<T>(method, url.toString(), init, operation);
+    // A POST straight to an object id sets absolute field values (repeating it is harmless); a POST to an edge
+    // (act_…/campaigns, …/adsets, …/copies, …) creates something, so it must not be repeated blindly.
+    const idempotent = method !== "POST" || (!isAbsolute && /^\/?\d+$/.test(path.split("?")[0]!));
+    return this.send<T>(method, url.toString(), init, operation, idempotent);
   }
 
-  private async send<T>(method: string, url: string, init: RequestInit, operation?: string): Promise<T> {
+  private async send<T>(method: string, url: string, init: RequestInit, operation: string | undefined, idempotent: boolean): Promise<T> {
     const maxRetries = this.cfg.maxRetries ?? 4;
     let attempt = 0;
     for (;;) {
@@ -230,7 +234,7 @@ export class MetaGraphClient {
         if (pct >= 90) await this.sleep(Math.min(30_000, (pct - 85) * 2_000));
         return body as T;
       } catch (e) {
-        const error =
+        let error =
           e instanceof ProviderError
             ? e
             : new ProviderError({
@@ -238,6 +242,9 @@ export class MetaGraphClient {
                 kind: "transient",
                 message: e instanceof Error ? scrubSecrets(e.message) : "Network error",
               });
+        // A create that timed out or hit a server error may still have been applied by Meta.
+        const outcomeUnknown = !idempotent && error.kind === "transient" && (status === undefined || status >= 500);
+        if (outcomeUnknown) error = withUnknownOutcome(error);
         this.logger.log({
           platform: "meta",
           adAccountId: this.cfg.adAccountId,
@@ -253,8 +260,9 @@ export class MetaGraphClient {
           attempt,
           usage: usage?.raw,
         });
-        // Mutations are only retried on clear transient failures that happened before Meta processed them.
-        const retryable = error.retryable && (method === "GET" || error.kind === "rate_limit" || status === undefined || (status ?? 0) >= 500);
+        // Reads and absolute updates are retried on any retryable failure. Creates only when Meta rejected the call
+        // outright (rate limited), never after a timeout or server error, which could create a duplicate.
+        const retryable = error.retryable && (idempotent || error.kind === "rate_limit");
         if (!retryable || attempt > maxRetries) throw error;
         const hinted = error.retryAfterMs && error.retryAfterMs <= 120_000 ? error.retryAfterMs : undefined;
         if (error.kind === "rate_limit" && error.retryAfterMs && error.retryAfterMs > 120_000) throw error; // let the queue reschedule
@@ -262,4 +270,18 @@ export class MetaGraphClient {
       }
     }
   }
+}
+
+function withUnknownOutcome(error: ProviderError): ProviderError {
+  return new ProviderError({
+    platform: error.platform,
+    kind: error.kind,
+    message: `${error.message} – no reliable response from Meta, so this create may or may not have been applied. Refresh the account before retrying to avoid a duplicate.`,
+    httpStatus: error.httpStatus,
+    code: error.code,
+    subcode: error.subcode,
+    requestId: error.requestId,
+    userMessage: error.userMessage,
+    details: { ...(typeof error.details === "object" && error.details ? error.details : {}), outcomeUnknown: true },
+  });
 }

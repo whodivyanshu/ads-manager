@@ -1,5 +1,5 @@
 import { apiRequestLogs, auditLogs, users } from "@adcontrol/database";
-import { and, desc, eq, gte, ilike, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, lte, ne, or, sql } from "drizzle-orm";
 import type { AppContext } from "../context";
 
 export interface AuditQuery {
@@ -9,6 +9,8 @@ export interface AuditQuery {
   adAccountId?: string;
   resourceId?: string;
   search?: string;
+  /** Leave out sign-in/sign-out entries. */
+  hideSessions?: boolean;
   from?: string;
   to?: string;
   limit?: number;
@@ -22,6 +24,7 @@ export async function queryAuditLogs(ctx: Pick<AppContext, "db">, q: AuditQuery 
   if (q.result) where.push(eq(auditLogs.result, q.result));
   if (q.adAccountId) where.push(eq(auditLogs.adAccountId, q.adAccountId));
   if (q.resourceId) where.push(eq(auditLogs.resourceId, q.resourceId));
+  if (q.hideSessions) where.push(ne(auditLogs.resourceType, "session"));
   if (q.from) where.push(gte(auditLogs.createdAt, new Date(`${q.from}T00:00:00Z`)));
   if (q.to) where.push(lte(auditLogs.createdAt, new Date(`${q.to}T23:59:59Z`)));
   if (q.search) {

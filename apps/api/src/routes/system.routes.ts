@@ -121,6 +121,7 @@ export async function systemRoutes(app: FastifyInstance, ctx: AppContext) {
         adAccountId: z.uuid().optional(),
         resourceId: z.uuid().optional(),
         search: z.string().max(200).optional(),
+        hideSessions: z.preprocess((v) => v === "1" || v === "true", z.boolean()).optional(),
         from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         limit: z.coerce.number().int().min(1).max(500).default(100),

@@ -32,7 +32,7 @@ export default function DashboardPage() {
         title="Overview"
         description={d ? `${dateLabel(d.scope.range.from)} – ${dateLabel(d.scope.range.to)} · ${d.scope.accounts} ad accounts · compared with the previous period` : "Performance across Meta and Google Ads"}
       >
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <FilterBar />
           {d && d.scope.accounts > 0 && <FreshnessNote freshness={d.freshness} />}
         </div>
@@ -89,7 +89,7 @@ export default function DashboardPage() {
               </div>
             </Card>
 
-            <div className="grid grid-cols-2 gap-3 xl:col-span-7">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:col-span-7 xl:grid-cols-2">
               <StatTile label="Revenue" metric="conversionValue" value={m(d.totals.conversionValue)} change={d.change?.conversionValue} hint="Platform-reported conversion value (each platform's own attribution)">
                 <Sparkline data={series} dataKey="conversionValue" label="Revenue" format={m} />
               </StatTile>
@@ -102,7 +102,7 @@ export default function DashboardPage() {
               <StatTile label="Cost per acquisition" metric="cpa" value={m(d.totals.cpa)} change={d.change?.cpa}>
                 <Sparkline data={series} dataKey="cpa" label="CPA" format={m} />
               </StatTile>
-              <Card className="col-span-2 grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
+              <Card className="col-span-2 grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x lg:col-span-4 xl:col-span-2">
                 <MiniStat label="Click-through rate" value={pct(d.totals.ctr)} change={d.change?.ctr} metric="ctr" />
                 <MiniStat label="Cost per click" value={money(d.totals.cpc, cur)} change={d.change?.cpc} metric="cpc" />
                 <MiniStat label="Impressions" value={num(d.totals.impressions, true)} change={d.change?.impressions} metric="impressions" />
@@ -112,8 +112,8 @@ export default function DashboardPage() {
           </div>
 
           {/* ── Row 2: daily chart + dark platform tile ───────────────── */}
-          <div className="stagger grid grid-cols-1 gap-3 xl:grid-cols-12">
-            <Card className="xl:col-span-8">
+          <div className="stagger grid grid-cols-1 gap-3 lg:grid-cols-12">
+            <Card className="lg:col-span-7 xl:col-span-8">
               <CardHeader
                 title="Daily performance by platform"
                 subtitle={seriesMetric === "conversions" ? "Conversions per day" : `${seriesMetric === "spend" ? "Spend" : "Revenue"} per day in ${cur}`}
@@ -129,7 +129,7 @@ export default function DashboardPage() {
                   />
                 }
               />
-              <div className="px-5 pb-4">
+              <div className="px-4 pb-4">
                 <Legend
                   items={[
                     { label: "Meta", color: SERIES.meta },
@@ -148,14 +148,14 @@ export default function DashboardPage() {
                 </div>
               </div>
             </Card>
-            <PlatformMix overview={d} currency={cur} className="xl:col-span-4" />
+            <PlatformMix overview={d} currency={cur} className="lg:col-span-5 xl:col-span-4" />
           </div>
 
           {/* ── Row 3: three different shapes ─────────────────────────── */}
           <div className="stagger grid grid-cols-1 gap-3 lg:grid-cols-3">
             <Card>
               <CardHeader title="Spend by brand" subtitle="ROAS and CPA under each brand" />
-              <div className="px-5 pt-1 pb-5">
+              <div className="px-4 pt-1 pb-4">
                 <BarList
                   format={m}
                   items={d.byBrand.map((b) => ({ key: b.brandId, label: <BrandLabel name={b.brandName} color={b.color} />, value: b.metrics.spend, sub: `ROAS ${ratio(b.metrics.roas)} · CPA ${m(b.metrics.cpa)}` }))}
@@ -165,7 +165,7 @@ export default function DashboardPage() {
             </Card>
             <Card>
               <CardHeader title="Funnel" subtitle="Bars are scaled to clicks" />
-              <div className="px-5 pt-1 pb-5">
+              <div className="px-4 pt-1 pb-4">
                 <BarList
                   format={(v) => num(v, true)}
                   color="#57574f"
@@ -406,7 +406,7 @@ function DashboardSkeleton(): ReactNode {
     <div className="space-y-3">
       <div className="grid gap-3 xl:grid-cols-12">
         <Skeleton className="h-[340px] xl:col-span-5" />
-        <div className="grid grid-cols-2 gap-3 xl:col-span-7">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:col-span-7 xl:grid-cols-2">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-32" />
           ))}

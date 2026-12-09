@@ -60,7 +60,7 @@ export function Card({ className, children, ...rest }: { className?: string; chi
 
 export function CardHeader({ title, subtitle, actions, className }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-start justify-between gap-3 px-5 pt-4 pb-3", className)}>
+    <div className={cn("flex items-start justify-between gap-3 px-4 pt-4 pb-3", className)}>
       <div className="min-w-0">
         <h3 className="text-[13px] font-semibold tracking-tight text-ink">{title}</h3>
         {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
@@ -107,7 +107,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }>(function Select({ className, invalid, children, ...rest }, ref) {
   return (
-    <select ref={ref} className={cn(control, widthOf(className), "h-9 pr-8", invalid && "ring-bad/60", className)} {...rest}>
+    <select ref={ref} className={cn(control, widthOf(className), "select-chevron h-9 appearance-none pr-8", invalid && "ring-bad/60", className)} {...rest}>
       {children}
     </select>
   );
@@ -213,14 +213,14 @@ export function Alert({ tone = "info", title, children, className, action }: { t
 export function PageHeader({ title, description, actions, children }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
     <div className="mb-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-80">
           <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.03em] text-ink">{title}</h1>
           {description && <p className="mt-1.5 text-[13px] text-muted">{description}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 pt-1">{actions}</div>}
       </div>
-      {children}
+      {children && <div className="mt-5">{children}</div>}
     </div>
   );
 }
@@ -249,14 +249,14 @@ export function Tabs<T extends string>({ tabs, value, onChange, className }: { t
 
 export function Segmented<T extends string>({ options, value, onChange, size = "sm" }: { options: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; size?: "xs" | "sm" }) {
   return (
-    <div className="inline-flex rounded-[11px] bg-ink/[0.05] p-[3px] shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]">
+    <div className={cn("inline-flex shrink-0 items-center rounded-[11px] bg-ink/[0.05] p-[3px] shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]", size === "xs" ? "h-7" : "h-8")}>
       {options.map((o) => (
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
           className={cn(
             "rounded-lg font-medium whitespace-nowrap transition-all duration-150",
-            size === "xs" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs",
+            size === "xs" ? "h-[22px] px-2 text-xs" : "h-[26px] px-2.5 text-xs",
             value === o.id ? "bg-surface text-ink shadow-[0_0_0_1px_rgb(0_0_0/0.04),0_1px_2px_rgb(0_0_0/0.08)]" : "text-muted hover:text-ink",
           )}
         >

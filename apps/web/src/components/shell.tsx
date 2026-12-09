@@ -278,7 +278,7 @@ function Breadcrumb() {
       {depth > 1 && (
         <>
           <ChevronRight className="size-3.5 text-faint" />
-          <span className="truncate font-medium text-ink">Details</span>
+          <span className="truncate font-medium text-ink">{pathname.endsWith("/new") ? "New" : "Details"}</span>
         </>
       )}
     </div>

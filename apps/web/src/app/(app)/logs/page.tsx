@@ -115,9 +115,11 @@ function AuditTab() {
             { id: "google", label: "Google" },
           ]}
         />
-        <Input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-8 w-36" aria-label="From date" />
-        <span className="text-faint">–</span>
-        <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-8 w-36" aria-label="To date" />
+        <span className="inline-flex items-center gap-1.5">
+          <Input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-8 w-36" aria-label="From date" />
+          <span className="text-faint">–</span>
+          <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-8 w-36" aria-label="To date" />
+        </span>
         <label className="ml-auto flex items-center gap-2 text-sm text-ink-2">
           <Switch size="sm" checked={hideSessions} onChange={setHideSessions} label="Hide sign-ins" />
           Hide sign-ins

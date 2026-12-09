@@ -94,7 +94,9 @@ export type Env = z.infer<typeof envSchema>;
 let cached: Env | null = null;
 
 export function loadEnv(source: Record<string, string | undefined> = process.env, opts: { cache?: boolean } = {}): Env {
-  const parsed = envSchema.safeParse(source);
+  // "KEY=" (as in .env.example) means "not set": blank values must not reach the app as empty strings.
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== undefined && v.trim() !== ""));
+  const parsed = envSchema.safeParse(cleaned);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join(".") || "(root)"}: ${i.message}`).join("\n");
     throw new Error(`Invalid environment configuration:\n${issues}`);

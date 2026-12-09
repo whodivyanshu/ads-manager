@@ -53,7 +53,7 @@ export async function systemStatus(ctx: Pick<AppContext, "db" | "redis" | "queue
   }
   return {
     ...ready,
-    version: process.env.APP_VERSION ?? "dev",
+    version: process.env.APP_VERSION || "dev",
     environment: ctx.env.NODE_ENV,
     providers: providerReadiness(ctx.env),
     queues,

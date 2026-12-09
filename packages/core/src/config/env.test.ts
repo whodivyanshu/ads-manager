@@ -26,3 +26,17 @@ describe("environment validation", () => {
     expect(google?.missing).toEqual(["GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_ADS_DEVELOPER_TOKEN"]);
   });
 });
+
+describe("blank values", () => {
+  it("treats KEY= as unset", () => {
+    const env = loadEnv({ ...base, NODE_ENV: "development", ANTHROPIC_MODEL: "", S3_ENDPOINT: "  ", GOOGLE_ADS_LOGIN_CUSTOMER_ID: "", LOG_LEVEL: "" }, { cache: false });
+    expect(env.ANTHROPIC_MODEL).toBeUndefined();
+    expect(env.S3_ENDPOINT).toBeUndefined();
+    expect(env.GOOGLE_ADS_LOGIN_CUSTOMER_ID).toBeUndefined();
+    expect(env.LOG_LEVEL).toBe("info");
+  });
+
+  it("still requires the mandatory values", () => {
+    expect(() => loadEnv({ ...base, DATABASE_URL: "" }, { cache: false })).toThrow(/DATABASE_URL/);
+  });
+});

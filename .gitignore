@@ -15,4 +15,4 @@ coverage/
 next-env.d.ts
 backups/
 dump.rdb
-logs/
+/logs/

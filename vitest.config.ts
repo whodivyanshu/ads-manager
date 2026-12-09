@@ -7,6 +7,8 @@ export default defineConfig({
     testTimeout: 30000,
     hookTimeout: 60000,
     pool: "forks",
+    // Integration suites share one test database (each resets it first), so files run one at a time.
+    fileParallelism: false,
     globalSetup: ["./tests/global-setup.ts"],
     setupFiles: ["./tests/setup-env.ts"],
   },

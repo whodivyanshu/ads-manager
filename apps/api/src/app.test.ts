@@ -8,6 +8,7 @@ import { adAccounts, auditLogs, googleConnections } from "@adcontrol/database";
 import { and, desc, eq } from "drizzle-orm";
 import type { InjectOptions } from "fastify";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { resetTestState } from "../../../tests/db-reset";
 import { buildApp } from "./app";
 
 declare module "vitest" {
@@ -55,6 +56,7 @@ describe.skipIf(!inject("dbReady"))("API (sandbox providers)", () => {
   }
 
   beforeAll(async () => {
+    await resetTestState();
     const env = loadEnv(process.env, { cache: false });
     ctx = createAppContext(env, { role: "test", sandboxFetch: sandbox.createSandboxFetch(env) });
     app = await buildApp(ctx, { rateLimit: false });

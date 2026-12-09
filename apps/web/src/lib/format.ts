@@ -66,3 +66,9 @@ export const LOWER_IS_BETTER = new Set(["cpa", "cpc", "cpm", "spend"]);
 export function cn(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
+
+/** Google customer IDs as 123-456-7890; Meta ad account IDs with their act_ prefix. */
+export function formatExternalId(platform: string, id: string) {
+  if (platform === "google" && /^\d{10}$/.test(id)) return `${id.slice(0, 3)}-${id.slice(3, 6)}-${id.slice(6)}`;
+  return platform === "meta" && !id.startsWith("act_") ? `act_${id}` : id;
+}

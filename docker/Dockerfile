@@ -10,6 +10,8 @@
 #   docker build --secret id=build_ca,src=/path/to/proxy-ca.crt ...
 
 ARG NODE_IMAGE=node:22-bookworm-slim
+# Selects the final image when no --target is given (platforms such as Railway build the last stage): api | workers | web
+ARG SERVICE=web
 
 # ---------------------------------------------------------------- toolchain
 FROM ${NODE_IMAGE} AS base
@@ -100,3 +102,6 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 CMD ["node", "apps/web/server.js"]
+
+# ---------------------------------------------------------------- default target, chosen by the SERVICE build arg
+FROM ${SERVICE} AS final

@@ -57,11 +57,12 @@ const envSchema = z
     MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(4096).default(500),
 
     ANTHROPIC_API_KEY: z.string().optional(),
-    ANTHROPIC_MODEL: z.string().default("claude-opus-5-5"),
+    /** Model IDs are deployment configuration (no defaults are baked into the code); see docs/ai-assistant.md. */
+    ANTHROPIC_MODEL: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
-    OPENAI_MODEL: z.string().default("gpt-5.6-sol"),
+    OPENAI_MODEL: z.string().optional(),
     GEMINI_API_KEY: z.string().optional(),
-    GEMINI_MODEL: z.string().default("gemini-4-argon"),
+    GEMINI_MODEL: z.string().optional(),
 
     FX_RATES_URL: z.string().url().default("https://api.frankfurter.app"),
     SENTRY_DSN: z.string().optional(),

@@ -242,24 +242,26 @@ function AiTab() {
       <div className="grid gap-2 sm:grid-cols-2">
         {status.data.providers.map((p) => (
           <label key={p.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${provider === p.id ? "border-brand-500 bg-brand-50/50" : "border-line"} ${!isAdmin ? "cursor-default" : ""}`}>
-            <input type="radio" name="provider" className="mt-1 accent-brand-600" checked={provider === p.id} disabled={!isAdmin} onChange={() => (setProvider(p.id), setModel(""))} />
+            <input type="radio" name="provider" className="mt-1 accent-brand-600" checked={provider === p.id} disabled={!isAdmin} onChange={() => (setProvider(p.id), setModel(p.id === status.data?.selected ? (status.data?.model ?? "") : ""))} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 text-sm font-medium text-ink">
                 {p.label}
-                {p.configured ? <Badge tone="success">Key set</Badge> : <Badge tone="neutral">Not configured</Badge>}
+                {p.configured ? <Badge tone="success">Ready</Badge> : <Badge tone="neutral">Not configured</Badge>}
               </span>
-              <span className="block text-xs text-muted">Default model: {p.defaultModel}</span>
+              <span className="block text-xs text-muted">{p.defaultModel ? `Model: ${p.defaultModel}` : "No model set"}</span>
+              {p.missing.length > 0 && <span className="block text-xs text-warn">Missing: {p.missing.join(", ")}</span>}
             </span>
           </label>
         ))}
       </div>
       {selected && !selected.configured && (
         <Alert tone="warning">
-          {selected.label} has no API key. Set {selected.id === "anthropic" ? "ANTHROPIC_API_KEY" : selected.id === "openai" ? "OPENAI_API_KEY" : "GEMINI_API_KEY"} on the API server; until then the assistant uses another configured provider.
+          {selected.label} is not ready{selected.missing.length ? `: set ${selected.missing.join(" and ")} on the API server` : ""}
+          {!selected.hasKey ? "" : " or enter a model ID below"}. Until then the assistant uses another configured provider.
         </Alert>
       )}
-      <Field label="Model override" hint={`Leave blank to use ${selected?.defaultModel ?? "the provider default"}. Must be a model ID the provider accepts.`}>
-        <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder={selected?.defaultModel} maxLength={100} disabled={!isAdmin || provider === "offline"} />
+      <Field label="Model ID" hint="Overrides the provider's *_MODEL environment variable for the selected provider. Use a model ID from the provider's documentation.">
+        <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder={selected?.defaultModel ?? "Model ID"} maxLength={100} disabled={!isAdmin || provider === "offline"} />
       </Field>
       <p className="text-xs text-muted">The assistant reads data through read-only tools. Status, budget and keyword changes it suggests become proposals that an admin approves on the Approvals page.</p>
     </Section>

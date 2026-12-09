@@ -203,7 +203,7 @@ function Assistant() {
               {(status.data?.providers ?? []).map((p) => (
                 <option key={p.id} value={p.id} disabled={!p.configured}>
                   {p.id === "offline" ? "Offline analyst (dev)" : p.label}
-                  {p.configured ? (p.id !== "offline" ? ` · ${p.defaultModel}` : "") : " — not configured"}
+                  {p.configured ? (p.id !== "offline" && p.defaultModel ? ` · ${p.defaultModel}` : "") : " — not configured"}
                 </option>
               ))}
             </Select>
@@ -214,8 +214,8 @@ function Assistant() {
           <div className="mx-auto max-w-3xl space-y-5 px-4 py-6">
             {status.data && !llmConfigured && (
               <Alert tone="warning" title="No LLM provider is configured">
-                Set <code className="font-mono text-xs">ANTHROPIC_API_KEY</code>, <code className="font-mono text-xs">OPENAI_API_KEY</code> or{" "}
-                <code className="font-mono text-xs">GEMINI_API_KEY</code> on the API server. Until then the offline analyst answers from the same data tools without a language model (development only).
+                Set an API key and model on the API server (for example <code className="font-mono text-xs">ANTHROPIC_API_KEY</code> and{" "}
+                <code className="font-mono text-xs">ANTHROPIC_MODEL</code>; OpenAI and Gemini work the same way). Until then the offline analyst answers from the same data tools without a language model (development only).
               </Alert>
             )}
 

@@ -12,7 +12,7 @@ const HISTORY_LIMIT = 20;
 
 export async function aiStatus(ctx: Pick<AppContext, "env" | "db" | "redis">) {
   const settings = await getAllSettings(ctx);
-  const providers = aiProviderStatus(ctx.env);
+  const providers = aiProviderStatus(ctx.env, { provider: settings["ai.provider"], model: settings["ai.model"] });
   return { selected: settings["ai.provider"], model: settings["ai.model"], providers };
 }
 
@@ -72,10 +72,14 @@ export async function sendMessage(ctx: AppContext, actor: Actor, input: SendMess
 
   const status = await aiStatus(ctx);
   const preferred = (input.provider ?? status.selected) as AiProviderId;
+  // The workspace model override belongs to the workspace's selected provider only.
+  const preferredModel = input.model ?? (preferred === status.selected ? status.model : null);
   // Server-side fallback order: preferred first, then any other configured LLM provider. Offline analyst last (dev only).
   const order: AiProviderId[] = [preferred, ...(["anthropic", "openai", "gemini"] as AiProviderId[]).filter((p) => p !== preferred), "offline"];
-  const candidates = [...new Set(order)].map((id) => createAiProvider(ctx.env, id)).filter((p): p is NonNullable<typeof p> => p !== null);
-  if (!candidates.length) throw new AppError(ERROR_CODES.CONFIG, "No AI provider is configured. Set ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY on the server.", 503);
+  const candidates = [...new Set(order)]
+    .map((id) => createAiProvider(ctx.env, id, id === preferred ? preferredModel : null))
+    .filter((p): p is NonNullable<typeof p> => p !== null);
+  if (!candidates.length) throw new AppError(ERROR_CODES.CONFIG, "No AI provider is configured. Set an API key and model (e.g. ANTHROPIC_API_KEY and ANTHROPIC_MODEL) on the server.", 503);
 
   let conversationId = input.conversationId ?? null;
   if (conversationId) await getConversation(ctx, actor.userId, conversationId);
@@ -103,7 +107,7 @@ export async function sendMessage(ctx: AppContext, actor: Actor, input: SendMess
     // The offline analyst is only a last resort when the user chose it or no LLM is configured.
     if (provider.id === "offline" && preferred !== "offline" && candidates.some((c) => c.id !== "offline") && errors.length === 0) continue;
     try {
-      result = await provider.run({ system, history, tools, executeTool: (name, args) => executeAiTool(tc, name, args), model: provider.id === preferred ? (input.model ?? status.model) : null });
+      result = await provider.run({ system, history, tools, executeTool: (name, args) => executeAiTool(tc, name, args), model: provider.id === preferred ? preferredModel : null });
       break;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

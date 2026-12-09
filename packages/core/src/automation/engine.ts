@@ -43,7 +43,7 @@ export interface ConditionResult {
 
 const CURRENCY_METRICS = new Set(["spend", "conversion_value", "cpc", "cpm", "cpa"]);
 
-function compare(actual: number | null, op: string, threshold: number): boolean {
+export function compare(actual: number | null, op: string, threshold: number): boolean {
   if (actual === null || !Number.isFinite(actual)) return false; // not computable never matches
   switch (op) {
     case "gt":

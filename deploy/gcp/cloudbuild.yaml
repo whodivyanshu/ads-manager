@@ -1,0 +1,17 @@
+# Builds api, workers and web images on Cloud Build (used by .github/workflows/deploy.yml).
+# web proxies /api to the api's Cloud Run URL, fixed at build time.
+steps:
+- name: gcr.io/cloud-builders/docker
+  env: ['DOCKER_BUILDKIT=1']
+  args: ['build','-f','docker/Dockerfile.railway','--build-arg','SERVICE=api','--target','api','-t','${_REG}/ads-api:$_TAG','.']
+- name: gcr.io/cloud-builders/docker
+  env: ['DOCKER_BUILDKIT=1']
+  args: ['build','-f','docker/Dockerfile.railway','--build-arg','SERVICE=workers','--target','workers','-t','${_REG}/ads-workers:$_TAG','-t','${_REG}/ads-workers:prod','.']
+- name: gcr.io/cloud-builders/docker
+  env: ['DOCKER_BUILDKIT=1']
+  args: ['build','-f','docker/Dockerfile.railway','--build-arg','SERVICE=web','--build-arg','API_INTERNAL_URL=https://ads-api-512896428256.asia-southeast1.run.app','--target','web','-t','${_REG}/ads-web:$_TAG','.']
+images: ['${_REG}/ads-api:$_TAG','${_REG}/ads-workers:$_TAG','${_REG}/ads-workers:prod','${_REG}/ads-web:$_TAG']
+substitutions:
+  _TAG: manual
+  _REG: asia-southeast1-docker.pkg.dev/brandfactoryudaipur/apps
+timeout: 2400s

@@ -1,0 +1,34 @@
+name: Deploy to GCP
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+concurrency: { group: deploy-production, cancel-in-progress: false }
+permissions: { contents: read, id-token: write }
+env:
+  PROJECT: brandfactoryudaipur
+  REGION: asia-southeast1
+  ZONE: asia-southeast1-b
+  REG: asia-southeast1-docker.pkg.dev/brandfactoryudaipur/apps
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/512896428256/locations/global/workloadIdentityPools/github/providers/github
+          service_account: gh-deployer@brandfactoryudaipur.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build images (Cloud Build)
+        run: |
+          echo "TAG=${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+          gcloud builds submit . --config=deploy/gcp/cloudbuild.yaml --project=$PROJECT --region=$REGION --substitutions=_TAG=${GITHUB_SHA::12}
+      - name: Run DB migrations + seed (on the GCP VM)
+        run: gcloud compute ssh apps-vm --zone=$ZONE --project=$PROJECT --quiet --command="sudo /opt/apps/deploy.sh migrate-ads $TAG"
+      - name: Deploy api, then web (Cloud Run)
+        run: |
+          gcloud run deploy ads-api --image=$REG/ads-api:$TAG --project=$PROJECT --region=$REGION --quiet
+          gcloud run deploy ads-web --image=$REG/ads-web:$TAG --project=$PROJECT --region=$REGION --quiet
+      - name: Restart workers (GCP VM)
+        run: gcloud compute ssh apps-vm --zone=$ZONE --project=$PROJECT --quiet --command="sudo /opt/apps/deploy.sh ads-workers"

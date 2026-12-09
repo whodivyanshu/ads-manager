@@ -23,7 +23,13 @@ import {
   exchangeMetaCode,
   fetchMetaMe,
   fetchMetaPermissions,
+  META_OPTIONAL_PERMISSIONS,
+  META_REQUIRED_PERMISSIONS,
 } from "../integrations/meta/meta.auth";
+
+/** Permissions AdControl actually uses; a declined permission outside this set (e.g. one a Login for Business
+ *  configuration requests for another product) does not affect anything and is not surfaced as a warning. */
+const META_USED_PERMISSIONS: readonly string[] = [...META_REQUIRED_PERMISSIONS, ...META_OPTIONAL_PERMISSIONS];
 import { listMetaAdAccounts, listMetaBusinesses, listMetaPages } from "../integrations/meta/meta.resources";
 import { recordAudit } from "./audit.service";
 import { notify } from "./notifications.service";
@@ -462,7 +468,7 @@ export async function listConnections(ctx: Pick<Ctx, "db">) {
       tokenExpiresAt: m?.tokenExpiresAt ?? null,
       dataAccessExpiresAt: m?.dataAccessExpiresAt ?? null,
       grantedPermissions: m?.grantedPermissions ?? g?.scopes ?? [],
-      declinedPermissions: m?.declinedPermissions ?? [],
+      declinedPermissions: ((m?.declinedPermissions as string[] | null) ?? []).filter((p) => META_USED_PERMISSIONS.includes(p)),
       googleEmail: g?.googleEmail ?? null,
       loginCustomerId: g?.loginCustomerId ?? null,
       accountCount: acc.length,

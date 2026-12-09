@@ -8,6 +8,7 @@
  *  - dead-letter               jobs that exhausted their retries are copied here for inspection
  */
 import {
+  AccountLockedError,
   automationEngine,
   reports,
   createAppContext,
@@ -26,7 +27,7 @@ import {
   type SyncJobPayload,
 } from "@adcontrol/core";
 import * as Sentry from "@sentry/node";
-import { UnrecoverableError, Worker, type Job } from "bullmq";
+import { DelayedError, UnrecoverableError, Worker, type Job } from "bullmq";
 import { Redis } from "ioredis";
 import { hostname } from "node:os";
 
@@ -88,7 +89,7 @@ async function main() {
   const connection = () => new Redis(env.REDIS_URL, { maxRetriesPerRequest: null, enableReadyCheck: true });
   const workers: Worker[] = [];
 
-  const register = <T>(queue: string, processor: (job: Job<T>) => Promise<unknown>, concurrency: number, extra: Partial<ConstructorParameters<typeof Worker>[2]> = {}) => {
+  const register = <T>(queue: string, processor: (job: Job<T>, token?: string) => Promise<unknown>, concurrency: number, extra: Partial<ConstructorParameters<typeof Worker>[2]> = {}) => {
     const w = new Worker<T>(queue, processor, { connection: connection(), prefix: PREFIX, concurrency, ...extra });
     w.on("failed", async (job, err) => {
       if (!job) return;
@@ -104,9 +105,22 @@ async function main() {
     return w;
   };
 
-  const syncProcessor = async (job: Job<SyncJobPayload>) => {
+  // A job waiting for the per-account lock is re-delayed (no attempt used) for up to this long.
+  const LOCK_WAIT_MAX_MS = 45 * 60_000;
+  const syncProcessor = async (job: Job<SyncJobPayload>, token?: string) => {
     const t0 = Date.now();
-    const stats = await sync.runSyncJob(ctx, job.data, { attempt: job.attemptsMade + 1, maxAttempts: job.opts.attempts ?? 1 });
+    let stats;
+    try {
+      stats = await sync.runSyncJob(ctx, job.data, {
+        attempt: job.attemptsMade + 1,
+        maxAttempts: job.opts.attempts ?? 1,
+        canWaitForLock: Date.now() - job.timestamp < LOCK_WAIT_MAX_MS,
+      });
+    } catch (err) {
+      if (!(err instanceof AccountLockedError)) throw err;
+      await job.moveToDelayed(Date.now() + 20_000 + Math.floor(Math.random() * 20_000), token);
+      throw new DelayedError();
+    }
     log.info({ queue: job.queueName, type: job.data.jobType, account: job.data.adAccountId, ms: Date.now() - t0 }, "sync completed");
     return stats;
   };

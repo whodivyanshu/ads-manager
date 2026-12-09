@@ -4,7 +4,7 @@ import { addDays, todayInTimezone, type Platform } from "@adcontrol/shared";
 import { UnrecoverableError } from "bullmq";
 import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { AppContext } from "../context";
-import { ProviderError } from "../errors";
+import { AccountLockedError, ProviderError } from "../errors";
 import { GOOGLE_QUERIES } from "../integrations/google/google.queries";
 import { syncGoogleAudiences, syncGoogleInsights, syncGoogleStructure } from "../integrations/google/google.sync";
 import { getMetaAdAccount } from "../integrations/meta/meta.resources";
@@ -112,7 +112,7 @@ function insightsRange(jobType: SyncJobType, tz: string, reconciliationDays: num
 }
 
 /** Executes one sync job (called by the platform sync workers). Throws to let BullMQ retry. */
-export async function runSyncJob(ctx: AppContext, payload: SyncJobPayload, meta: { attempt: number; maxAttempts: number }): Promise<SyncStats> {
+export async function runSyncJob(ctx: AppContext, payload: SyncJobPayload, meta: { attempt: number; maxAttempts: number; canWaitForLock?: boolean }): Promise<SyncStats> {
   const started = Date.now();
   const [record] = await ctx.db
     .update(syncJobs)
@@ -132,8 +132,19 @@ export async function runSyncJob(ctx: AppContext, payload: SyncJobPayload, meta:
   if (lockKey) {
     const ok = await ctx.redis.set(lockKey, payload.syncJobId, "PX", 30 * 60_000, "NX");
     if (!ok) {
-      await ctx.db.update(syncJobs).set({ status: "retrying", error: "Another sync for this account is running" }).where(eq(syncJobs.id, payload.syncJobId));
-      throw new Error("Account is locked by another running sync; will retry");
+      // Waiting for the lock must not burn retry attempts: syncs enqueued together (structure, insights,
+      // creatives, ...) hold it back to back for minutes, far longer than the exponential backoff window.
+      if (meta.canWaitForLock) {
+        await ctx.db.update(syncJobs).set({ status: "queued", error: "Waiting for another sync on this account to finish" }).where(eq(syncJobs.id, payload.syncJobId));
+        throw new AccountLockedError();
+      }
+      const finalAttempt = meta.attempt >= meta.maxAttempts;
+      const message = "Account is locked by another running sync";
+      await ctx.db
+        .update(syncJobs)
+        .set({ status: finalAttempt ? "failed" : "retrying", error: message, finishedAt: finalAttempt ? new Date() : null })
+        .where(eq(syncJobs.id, payload.syncJobId));
+      throw new Error(finalAttempt ? message : `${message}; will retry`);
     }
   }
   try {

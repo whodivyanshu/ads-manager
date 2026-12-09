@@ -69,3 +69,14 @@ export class ProviderError extends Error {
 export function isProviderError(e: unknown): e is ProviderError {
   return e instanceof ProviderError;
 }
+
+/**
+ * Thrown by runSyncJob when another sync holds the per-account lock and the caller allowed waiting.
+ * The worker re-delays the job instead of spending a retry attempt on it.
+ */
+export class AccountLockedError extends Error {
+  constructor(message = "Another sync for this account is running") {
+    super(message);
+    this.name = "AccountLockedError";
+  }
+}

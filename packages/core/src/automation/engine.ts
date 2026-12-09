@@ -192,6 +192,29 @@ export interface RuleRunSummary {
   executed: { entity: string; status: string; error?: string }[];
 }
 
+const REASON_OPERATOR: Record<string, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤", eq: "=", neq: "≠" };
+const REASON_METRIC: Record<string, string> = {
+  spend: "spend",
+  conversion_value: "conversion value",
+  conversion_rate: "conversion rate %",
+  search_impression_share: "search impression share %",
+  ctr: "CTR %",
+  cpc: "CPC",
+  cpm: "CPM",
+  cpa: "CPA",
+  roas: "ROAS",
+  ctr_change_pct: "CTR change %",
+  cpa_change_pct: "CPA change %",
+  roas_change_pct: "ROAS change %",
+  cpc_change_pct: "CPC change %",
+  is_disapproved: "disapproved",
+  is_not_delivering: "not delivering",
+};
+function fmtReasonNumber(v: number | null | undefined) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "n/a";
+  return Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-US") : String(Math.round(v * 100) / 100);
+}
+
 function statusEligible(action: string, configured: string) {
   if (action === "enable") return configured === "paused";
   if (action === "notify") return configured === "active" || configured === "paused";
@@ -302,8 +325,8 @@ export async function evaluateRule(ctx: AppContext, ruleId: string, opts: { dryR
     }
     const reason = `${rule.name}: ${m.results
       .filter((r) => r.passed)
-      .map((r) => `${r.metric} ${r.actual ?? "n/a"} ${r.operator} ${r.threshold}`)
-      .join(rule.conditionLogic === "or" ? " OR " : " AND ")} (${scope.range.from} → ${scope.range.to})`;
+      .map((r) => `${REASON_METRIC[r.metric] ?? r.metric} ${fmtReasonNumber(r.actual)} ${REASON_OPERATOR[r.operator] ?? r.operator} ${fmtReasonNumber(r.threshold)}`)
+      .join(rule.conditionLogic === "or" ? " or " : " and ")} (${scope.range.from} → ${scope.range.to}, ${scope.reportingCurrency})`;
     summary.planned.push({
       candidate: { id: m.c.id, name: m.c.name, platform: m.c.platform, level: m.c.level, adAccountId: m.c.adAccountId, accountName: m.c.accountName, externalId: m.c.externalId, currency: m.c.currency },
       action: planned.action,

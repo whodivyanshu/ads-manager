@@ -15,3 +15,4 @@ storage/
 next-env.d.ts
 backups/
 dump.rdb
+logs/

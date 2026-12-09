@@ -41,9 +41,12 @@ export async function systemRoutes(app: FastifyInstance, ctx: AppContext) {
   app.get("/system/status", { config: { role: "analyst" } }, async () => ok(await health.systemStatus(ctx)));
 
   // ------------------------------ settings ------------------------------
-  app.get("/settings", async () => {
+  app.get("/settings", async (req) => {
     const all = await settings.getAllSettings(ctx);
-    return ok({ settings: all, providers: providerReadiness(ctx.env), environment: ctx.env.NODE_ENV });
+    // Webhook URLs often embed a secret token (e.g. Slack); only admins see them.
+    const isAdmin = ["admin", "owner"].includes(req.auth?.user.role ?? "");
+    const visible = isAdmin ? all : { ...all, "notifications.webhookUrl": all["notifications.webhookUrl"] ? "(configured)" : null };
+    return ok({ settings: visible, providers: providerReadiness(ctx.env), environment: ctx.env.NODE_ENV });
   });
 
   app.patch("/settings", { config: { role: "admin" } }, async (req) => {

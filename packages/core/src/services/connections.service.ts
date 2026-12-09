@@ -248,12 +248,9 @@ export async function getGoogleClient(ctx: Ctx, connectionId: string, opts: { lo
   const [conn] = await ctx.db.select().from(advertisingConnections).where(eq(advertisingConnections.id, connectionId)).limit(1);
   if (!conn || conn.platform !== "google") throw notFound("Google connection");
   if (conn.status === "disconnected") throw new ProviderError({ platform: "google", kind: "auth", message: "Google connection is disconnected" });
-  if (ctx.env.GOOGLE_ADS_PROVIDER_MODE === "live" && !ctx.env.GOOGLE_ADS_DEVELOPER_TOKEN) {
-    throw new ProviderError({ platform: "google", kind: "configuration", message: "GOOGLE_ADS_DEVELOPER_TOKEN is not configured" });
-  }
   return new GoogleAdsClient({
     apiVersion: ctx.env.GOOGLE_ADS_API_VERSION,
-    developerToken: ctx.env.GOOGLE_ADS_DEVELOPER_TOKEN ?? "sandbox-developer-token",
+    developerToken: ctx.env.GOOGLE_ADS_DEVELOPER_TOKEN ?? (ctx.env.GOOGLE_ADS_PROVIDER_MODE === "sandbox" ? "sandbox-developer-token" : null),
     getAccessToken: () => googleAccessToken(ctx, connectionId),
     loginCustomerId: opts.loginCustomerId ?? null,
     fetch: ctx.fetchFor("google"),
@@ -576,8 +573,10 @@ export async function googleDiagnostics(ctx: Ctx, connectionId: string): Promise
   checks.push({
     id: "developer_token",
     label: "Developer token",
-    status: ctx.env.GOOGLE_ADS_PROVIDER_MODE === "sandbox" || ctx.env.GOOGLE_ADS_DEVELOPER_TOKEN ? "pass" : "fail",
-    detail: ctx.env.GOOGLE_ADS_DEVELOPER_TOKEN ? "Configured (test-access tokens only work with test accounts)" : "GOOGLE_ADS_DEVELOPER_TOKEN not set",
+    status: "info",
+    detail: ctx.env.GOOGLE_ADS_DEVELOPER_TOKEN
+      ? "Configured, but no longer used: Google ignores developer tokens since 2026-09-09"
+      : "Not needed: the API access level (Test, Explorer, Basic, Standard) comes from the Cloud project that owns the OAuth client",
   });
   checks.push({
     id: "oauth_client",

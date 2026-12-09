@@ -42,6 +42,7 @@ const envSchema = z
     GOOGLE_ADS_PROVIDER_MODE: providerMode.default("live"),
     GOOGLE_OAUTH_CLIENT_ID: z.string().optional(),
     GOOGLE_OAUTH_CLIENT_SECRET: z.string().optional(),
+    /** Optional: Google sunset developer tokens on 2026-09-09. API access now comes from the Cloud project that owns the OAuth client; the header is still sent when set. */
     GOOGLE_ADS_DEVELOPER_TOKEN: z.string().optional(),
     GOOGLE_ADS_API_VERSION: z.string().regex(/^v\d+$/).default("v26"),
     GOOGLE_ADS_LOGIN_CUSTOMER_ID: z.string().regex(/^\d{10}$/).optional().or(z.literal("").transform(() => undefined)),
@@ -134,7 +135,7 @@ export function providerReadiness(env: Env): ProviderReadiness[] {
   const googleMissing =
     env.GOOGLE_ADS_PROVIDER_MODE === "sandbox"
       ? []
-      : (["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_ADS_DEVELOPER_TOKEN"] as const).filter((k) => !env[k]);
+      : (["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"] as const).filter((k) => !env[k]);
   return [
     { platform: "meta", mode: env.META_PROVIDER_MODE, configured: metaMissing.length === 0, missing: [...metaMissing], apiVersion: env.META_GRAPH_API_VERSION },
     { platform: "google", mode: env.GOOGLE_ADS_PROVIDER_MODE, configured: googleMissing.length === 0, missing: [...googleMissing], apiVersion: env.GOOGLE_ADS_API_VERSION },

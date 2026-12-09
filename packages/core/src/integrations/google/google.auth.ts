@@ -11,7 +11,7 @@ export const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/user
 
 export function assertGoogleAppConfigured(env: Env) {
   if (env.GOOGLE_ADS_PROVIDER_MODE === "sandbox") return;
-  const missing = (["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_ADS_DEVELOPER_TOKEN"] as const).filter((k) => !env[k]);
+  const missing = (["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"] as const).filter((k) => !env[k]);
   if (missing.length) throw new ProviderError({ platform: "google", kind: "configuration", message: `Missing Google Ads configuration: ${missing.join(", ")}` });
 }
 

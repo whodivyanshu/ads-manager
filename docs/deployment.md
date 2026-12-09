@@ -40,7 +40,7 @@ Copy `.env.example` and fill it in. Every variable is described in that file. Th
 | `ENCRYPTION_KEY` | `openssl rand -base64 32`. **Back it up separately from database backups**: without it, the stored Meta and Google tokens cannot be decrypted. |
 | `ENCRYPTION_KEY_ID` | a short label for the key, e.g. `k1` |
 | `META_APP_ID` / `META_APP_SECRET` | see [meta-setup.md](meta-setup.md) |
-| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` / `GOOGLE_ADS_DEVELOPER_TOKEN` | see [google-ads-setup.md](google-ads-setup.md) |
+| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (`GOOGLE_ADS_DEVELOPER_TOKEN` optional, sunset by Google) | see [google-ads-setup.md](google-ads-setup.md) |
 | AI keys and model IDs (optional) | see [ai-assistant.md](ai-assistant.md) |
 
 Validation:

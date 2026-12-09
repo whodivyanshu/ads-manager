@@ -23,7 +23,7 @@ describe("environment validation", () => {
     const env = loadEnv({ ...base, NODE_ENV: "development", GOOGLE_OAUTH_CLIENT_ID: "id" }, { cache: false });
     const [meta, google] = providerReadiness(env);
     expect(meta).toMatchObject({ platform: "meta", configured: false, missing: ["META_APP_ID", "META_APP_SECRET"] });
-    expect(google?.missing).toEqual(["GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_ADS_DEVELOPER_TOKEN"]);
+    expect(google?.missing).toEqual(["GOOGLE_OAUTH_CLIENT_SECRET"]);
   });
 });
 

@@ -8,7 +8,8 @@ export const GOOGLE_ADS_BASE_URL = "https://googleads.googleapis.com";
 
 export interface GoogleAdsClientConfig {
   apiVersion: string; // e.g. "v26"
-  developerToken: string;
+  /** Optional since Google sunset developer tokens (2026-09-09); access levels come from the OAuth client's Cloud project. */
+  developerToken?: string | null;
   getAccessToken: () => Promise<string>;
   loginCustomerId?: string | null;
   fetch: FetchLike;
@@ -223,9 +224,9 @@ export class GoogleAdsClient {
         const token = await this.cfg.getAccessToken();
         const headers: Record<string, string> = {
           authorization: `Bearer ${token}`,
-          "developer-token": this.cfg.developerToken,
           "content-type": "application/json",
         };
+        if (this.cfg.developerToken) headers["developer-token"] = this.cfg.developerToken;
         if (this.cfg.loginCustomerId && !skipLoginCustomer) headers["login-customer-id"] = normalizeCustomerId(this.cfg.loginCustomerId);
         sent = true;
         const res = await this.cfg.fetch(url, {

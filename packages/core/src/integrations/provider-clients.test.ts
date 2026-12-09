@@ -134,6 +134,18 @@ describe("Google Ads client", () => {
     expect(seen!.get("developer-token")).toBe("dev");
     expect(seen!.get("login-customer-id")).toBe("9990001111");
   });
+
+  it("omits the developer-token header when no token is configured (tokens were sunset by Google)", async () => {
+    let seen: Headers | null = null;
+    const fetch: FetchLike = async (_u, init) => {
+      seen = new Headers(init?.headers);
+      return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    };
+    const client = new GoogleAdsClient({ apiVersion: "v26", developerToken: null, getAccessToken: async () => "token", fetch, sleep, maxRetries: 3 });
+    await client.search("1234567890", "SELECT campaign.id FROM campaign");
+    expect(seen!.has("developer-token")).toBe(false);
+    expect(seen!.get("authorization")).toBe("Bearer token");
+  });
 });
 
 function meta(fetch: FetchLike) {

@@ -3,11 +3,14 @@
 AdControl uses the **Google Ads API** (REST, `GOOGLE_ADS_API_VERSION`, default `v26`). It signs in with **OAuth 2.0
 for a web application**, using PKCE and offline access.
 
-You need three things:
+You need two things:
 
-1. a **Google Cloud project** with the Google Ads API enabled and an OAuth client
-2. a **developer token** from a Google Ads **manager account** (MCC)
-3. a Google user with access to the ad accounts. Through a manager account is the usual setup.
+1. a **Google Cloud project** with the Google Ads API enabled, an API **access level** that allows production
+   accounts, and an OAuth client
+2. a Google user with access to the ad accounts. Through a manager account is the usual setup.
+
+Google sunset developer tokens on 2026-09-09. API access now comes from the Cloud project that owns the OAuth
+client, so `GOOGLE_ADS_DEVELOPER_TOKEN` is optional: when set it is still sent, and Google ignores it.
 
 Google changes its consoles from time to time. If a menu below has moved, use the official Google Ads API
 documentation as the reference.
@@ -39,17 +42,21 @@ AdControl asks for `access_type=offline` and `prompt=consent`, so Google always 
 parameter is single-use, tied to the signed-in AdControl user, and expires after 15 minutes. A PKCE `S256`
 challenge protects the code exchange.
 
-## 2. Developer token
+## 2. API access level
 
-1. Sign in to your **manager account** (create one at <https://ads.google.com/home/tools/manager-accounts/> if you
-   do not have one), then open **Admin → API Center**.
-2. Accept the terms and copy the **developer token** into `GOOGLE_ADS_DEVELOPER_TOKEN`.
-3. A new token has **test account access** only. It works against Google Ads *test* accounts but is refused for
-   production accounts. Apply for **Basic** access in the API Center to manage real accounts. Google reviews the
-   application. Describe AdControl as an internal tool that manages your own brands' accounts.
+Access levels belong to the Cloud project, under **Google Ads API → Access levels → Manage** (or
+`https://console.cloud.google.com/google/ads-apis/overview?project=<project id>`):
 
-The developer token is sent from the server only, as the `developer-token` header, and is never exposed to the
-browser.
+| Level | Production accounts | Daily operations (production) |
+|---|---|---|
+| Test (granted when you enable the API) | no, test accounts only | none |
+| Explorer (apply on the overview page; usually approved automatically within minutes) | yes | 2,880 |
+| Basic (needs brand verification first) | yes | 15,000 |
+| Standard (manual review) | yes | unlimited |
+
+Explorer is enough to run AdControl against your own accounts at modest volume. It does not cover account
+creation or linking, user management, Keyword Planning and billing services. A project on the Free Trial, or with
+suspended billing, may be refused Explorer or Basic.
 
 ## 3. Manager account and login-customer-id
 
@@ -105,7 +112,7 @@ blindly after a timeout or a 5xx (see [architecture.md](architecture.md)). What 
 
 ## 6. Quotas
 
-Google enforces a daily operations quota per developer token (Basic access is limited) and rate limits per
+Google enforces a daily operations quota per Cloud project (2,880 production operations a day on Explorer, 15,000 on Basic) and rate limits per
 customer. AdControl does the following:
 
 - Retries rate-limit errors (`RESOURCE_EXHAUSTED` / 429 with a `RetryInfo` delay) after the delay Google sends.
@@ -122,6 +129,6 @@ With `GOOGLE_ADS_PROVIDER_MODE=sandbox` (development only), a built-in simulator
 - a test account
 
 All of them come with realistic campaigns and metrics. For live testing, Google's own **test accounts** (created
-under a test manager account) work with a developer token that has only test access. Never use production accounts
+under a test manager account) work with a project that has only Test access. Never use production accounts
 for destructive tests. Campaigns, ad groups, ads and keywords created through AdControl start **PAUSED** unless
 you explicitly choose to enable them, and duplicates are always created paused.

@@ -59,6 +59,15 @@ function Connections() {
     qc.invalidateQueries({ queryKey: ["accounts"] });
   }, [params, router, qc]);
 
+  // Notifications link to /connections?account=<id>: open that account's drawer once the list is loaded.
+  const linkedAccount = params.get("account");
+  useEffect(() => {
+    if (!linkedAccount || !accounts.data) return;
+    const found = accounts.data.find((a) => a.id === linkedAccount);
+    if (found) setAccount(found);
+    router.replace("/connections");
+  }, [linkedAccount, accounts.data, router]);
+
   const start = useMutation({
     mutationFn: (platform: "meta" | "google") => api.post<{ url: string }>(`/connections/${platform}/start`, { redirectAfter: "/connections" }),
     onSuccess: (r) => {

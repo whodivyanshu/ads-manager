@@ -165,7 +165,7 @@ export async function runSyncJob(ctx: AppContext, payload: SyncJobPayload, meta:
         severity: err?.kind === "auth" || err?.kind === "permission" ? "critical" : "warning",
         title: `Sync failed: ${payload.jobType.replace(/_/g, " ")}`,
         body: message,
-        link: payload.adAccountId ? `/settings?tab=accounts&account=${payload.adAccountId}` : "/settings?tab=sync",
+        link: payload.adAccountId ? `/connections?account=${payload.adAccountId}` : "/connections",
         dedupeKey: `sync-failed:${payload.adAccountId ?? payload.connectionId}:${payload.jobType}`,
         dedupeWindowMinutes: 360,
       });
@@ -229,7 +229,7 @@ async function executeSync(ctx: AppContext, p: SyncJobPayload): Promise<SyncStat
         const status = META_ACCOUNT_STATUS[a.account_status] ?? String(a.account_status);
         await ctx.db.update(adAccounts).set({ name: a.name, status, currency: a.currency, timezone: a.timezone_name, raw: a as unknown as Record<string, unknown>, lastSyncedAt: new Date() }).where(eq(adAccounts.id, account.id));
         if (status !== "ACTIVE" && account.status === "ACTIVE") {
-          await notify(ctx, { type: "account.status", severity: "critical", title: `Meta account ${account.name} is ${status}`, link: `/settings?tab=accounts`, dedupeKey: `acct-status:${account.id}:${status}`, dedupeWindowMinutes: 1440 });
+          await notify(ctx, { type: "account.status", severity: "critical", title: `Meta account ${account.name} is ${status}`, link: `/connections?account=${account.id}`, dedupeKey: `acct-status:${account.id}:${status}`, dedupeWindowMinutes: 1440 });
         }
         const token = account.connectionId ? await warnIfMetaTokenExpiring(ctx, account.connectionId) : "ok";
         return { status, token };

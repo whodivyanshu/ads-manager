@@ -69,7 +69,7 @@ export async function createProposal(ctx: Pick<AppContext, "db" | "redis" | "que
     severity: "info",
     title: `Approval needed: ${describeChange(input.changeType, input.payload)} – ${input.entityName ?? input.entityExternalId ?? ""}`,
     body: input.rationale ?? undefined,
-    link: "/automations?tab=approvals",
+    link: "/approvals",
     data: { proposalId: row!.id, source: input.source },
   });
   return { id: row!.id, deduplicated: false };

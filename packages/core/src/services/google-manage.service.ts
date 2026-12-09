@@ -288,8 +288,11 @@ export async function createAdGroup(ctx: Ctx, actor: Actor, input: GoogleAdGroup
   await assertKillSwitchOff(ctx, originFromActor(actor, opts.origin));
   const c = await campaignOrThrow(ctx, input.campaignId);
   if (c.advertisingChannelType === "PERFORMANCE_MAX") throw notSupported("Performance Max campaigns use asset groups, not ad groups");
+  const defaultType: Record<string, string> = { SEARCH: "SEARCH_STANDARD", DISPLAY: "DISPLAY_STANDARD", SHOPPING: "SHOPPING_PRODUCT_ADS" };
+  const channelDefault = defaultType[c.advertisingChannelType ?? ""];
+  const type = channelDefault ? (input.type ?? channelDefault) : undefined;
+  if (!type) throw notSupported(`Creating ad groups in ${c.advertisingChannelType ?? "this type of"} campaigns is not supported in AdControl yet. Create them in Google Ads; they will appear here after the next sync.`);
   const { account, client, cid } = await accountClient(ctx, c.adAccountId);
-  const type = input.type ?? (c.advertisingChannelType === "DISPLAY" ? "DISPLAY_STANDARD" : c.advertisingChannelType === "SHOPPING" ? "SHOPPING_PRODUCT_ADS" : "SEARCH_STANDARD");
   const res = await audited(
     ctx,
     actor,
@@ -336,6 +339,7 @@ export async function updateAdGroup(ctx: Ctx, actor: Actor, id: string, input: G
 export async function createRsa(ctx: Ctx, actor: Actor, input: GoogleRsaInput, opts: { origin?: ChangeOrigin } = {}) {
   await assertKillSwitchOff(ctx, originFromActor(actor, opts.origin));
   const g = await adGroupOrThrow(ctx, input.adGroupId);
+  if (g.type && g.type !== "SEARCH_STANDARD") throw notSupported("Responsive search ads can only be added to Search ad groups");
   const { account, client, cid } = await accountClient(ctx, g.adAccountId);
   const res = await audited(
     ctx,
@@ -399,6 +403,7 @@ function keywordResults(keywords: { text: string; matchType: string }[], res: Aw
 export async function addKeywords(ctx: Ctx, actor: Actor, input: GoogleKeywordsCreateInput, opts: { origin?: ChangeOrigin } = {}) {
   await assertKillSwitchOff(ctx, originFromActor(actor, opts.origin));
   const g = await adGroupOrThrow(ctx, input.adGroupId);
+  if (g.type === "SHOPPING_PRODUCT_ADS") throw notSupported("Shopping ad groups do not use keywords; products come from the Merchant Center feed");
   const { account, client, cid } = await accountClient(ctx, g.adAccountId);
   const res = await audited(
     ctx,

@@ -384,7 +384,7 @@ export async function evaluateRule(ctx: AppContext, ruleId: string, opts: { dryR
       severity: failures.length ? "warning" : "success",
       title: `Rule "${rule.name}": ${done.length} change(s) applied${failures.length ? `, ${failures.length} failed/blocked` : ""}`,
       body: [...done, ...failures].map((e) => `${e.entity}: ${e.status}${e.error ? ` – ${e.error}` : ""}`).join("\n").slice(0, 2000),
-      link: `/automations/${rule.id}`,
+      link: "/automations",
     });
   }
   return summary;
@@ -430,7 +430,7 @@ async function carryOut(ctx: AppContext, rule: Rule, p: PlannedAction, execution
       severity: "warning",
       title: `${rule.name}: ${p.candidate.name}`,
       body: p.reason,
-      link: `/automations/${rule.id}`,
+      link: "/automations",
       dedupeKey: `automation:${rule.id}:${p.candidate.id}`,
       dedupeWindowMinutes: rule.cooldownMinutes,
     });

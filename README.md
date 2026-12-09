@@ -16,7 +16,7 @@ Nothing in the product is hardcoded or fabricated. Every metric comes from the p
 
 | | Meta | Google Ads |
 |---|---|---|
-| Create (always starts **PAUSED**) | Campaigns, ad sets, ads, creatives | Search, Display, Shopping, Performance Max and Demand Gen campaigns; ad groups; responsive search ads; keywords; negatives |
+| Create (starts **PAUSED** unless you choose to launch it) | Campaigns, ad sets, ads, creatives | Search, Display, Shopping, Performance Max and Demand Gen campaigns; ad groups; responsive search ads; keywords; negatives |
 | Edit | Status, budgets, names, bid strategy, schedule, targeting | Status, budgets, bidding, networks, dates, keyword bids, responsive search ad text |
 | Duplicate | Campaigns, ad sets, ads (Meta copies API) | Search campaigns |
 | Bulk | Status and budget changes across many entities | Same |

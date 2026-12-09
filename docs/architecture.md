@@ -135,7 +135,8 @@ Every write goes through `changes.service` or the platform manage services. The 
 
 Blocked attempts are audited too, with `result: blocked`.
 
-New campaigns, ad sets, ads, keywords and duplicates are always created **PAUSED**.
+New campaigns, ad sets, ads and keywords are created **PAUSED** unless the request explicitly asks for active,
+and duplicates are always created paused.
 
 Provider clients never repeat a *create* after a timeout or 5xx, because the first attempt may have been applied. The
 error says the outcome is unknown and asks for a refresh. Reads and absolute-value updates are retried normally.

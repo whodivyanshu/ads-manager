@@ -436,7 +436,7 @@ export async function markConnectionFailed(ctx: Ctx, connectionId: string, error
       severity: "critical",
       title: `${conn.platform === "meta" ? "Meta" : "Google Ads"} connection needs to be reconnected`,
       body: `${conn.displayName}: ${error.message}`,
-      link: "/settings?tab=connections",
+      link: "/connections",
       dedupeKey: `connection-auth:${connectionId}`,
       dedupeWindowMinutes: 24 * 60,
     });

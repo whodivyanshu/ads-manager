@@ -47,7 +47,7 @@ Validation:
 
 - At startup, the API and workers validate the environment and stop with a clear message if anything is invalid.
 - An empty value counts as unset.
-- A provider whose credentials are missing is reported as "not configured" in **Settings → Connections** and in `/api/system/status`. Nothing is faked.
+- A provider whose credentials are missing is reported as "not configured" on the **Connections** page and in `/api/system/status`. Nothing is faked.
 
 Secrets live only in the env file or the secret store. They are never sent to the browser. The logger redacts
 tokens, client secrets, cookies, CSRF and authorization headers.

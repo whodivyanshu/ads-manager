@@ -99,7 +99,7 @@ brand.
 2. **Assign assets**: the ad accounts (with *Manage campaigns*), plus any Pages you want to advertise from.
 3. **Generate new token** for your app with `ads_read`, `ads_management` and `business_management` (plus any optional
    permissions you need). You can set the token to never expire.
-4. In AdControl, go to **Connections → Connect Meta → Use a system-user token** and paste the token. It is sent once
+4. In AdControl, go to **Connections → Use system-user token** and paste the token. It is sent once
    over HTTPS, validated and encrypted. It is never displayed again.
 
 ## 5. Token lifetime
@@ -126,4 +126,5 @@ version, read the Marketing API changelog. The client reads Meta's usage headers
 
 With `META_PROVIDER_MODE=sandbox` (development only), AdControl uses a built-in simulator with three brand ad
 accounts and realistic data. Do not test destructive changes against live accounts. If you must try something live,
-create a test campaign in **PAUSED** status. Campaigns created through AdControl are always created paused.
+create a test campaign in **PAUSED** status. Objects created through AdControl start paused unless you
+explicitly choose to make them active, and duplicates are always created paused.

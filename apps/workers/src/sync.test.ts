@@ -14,6 +14,7 @@ import {
   createKeyring,
   decrypt,
   fx,
+  googleManage,
   loadEnv,
   oauthState,
   proposals,
@@ -164,6 +165,31 @@ describe.skipIf(!inject("dbReady"))("sync engine and failure scenarios (sandbox 
 
     const [row] = await ctx.db.select({ currency: dailyInsights.currency }).from(dailyInsights).where(eq(dailyInsights.adAccountId, usdAccountId)).limit(1);
     expect(row!.currency).toBe("USD");
+  });
+
+  it("refuses ad groups, RSAs and keywords where Google does not support them, before calling the API", async () => {
+    const [camp] = await ctx.db.select().from(googleCampaigns).where(eq(googleCampaigns.adAccountId, inrAccountId)).limit(1);
+    expect(camp).toBeDefined();
+    const original = camp!.advertisingChannelType;
+    const calls: string[] = [];
+    const c2 = createAppContext(ctx.env, {
+      role: "test",
+      sandboxFetch: (platform) => {
+        const inner = sandbox.createSandboxFetch(ctx.env)(platform);
+        return (input, init) => {
+          calls.push(String(input));
+          return inner(input, init);
+        };
+      },
+    });
+    try {
+      await ctx.db.update(googleCampaigns).set({ advertisingChannelType: "DEMAND_GEN" }).where(eq(googleCampaigns.id, camp!.id));
+      await expect(googleManage.createAdGroup(c2, actor, { campaignId: camp!.id, name: "DG group", status: "PAUSED", type: "SEARCH_STANDARD" })).rejects.toMatchObject({ code: "NOT_SUPPORTED" });
+      expect(calls).toHaveLength(0);
+    } finally {
+      await ctx.db.update(googleCampaigns).set({ advertisingChannelType: original }).where(eq(googleCampaigns.id, camp!.id));
+      await c2.close();
+    }
   });
 
   it("never sums unconverted currencies, and discloses the rate it used", async () => {

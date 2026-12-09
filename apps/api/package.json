@@ -8,7 +8,8 @@
     "start": "node dist/server.js",
     "build": "tsup",
     "typecheck": "tsc -p tsconfig.json",
-    "user:create": "tsx src/cli/create-user.ts"
+    "user:create": "tsx src/cli/create-user.ts",
+    "secrets:reencrypt": "tsx src/cli/reencrypt.ts"
   },
   "dependencies": {
     "@adcontrol/core": "workspace:*",

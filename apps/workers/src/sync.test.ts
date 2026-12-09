@@ -3,6 +3,7 @@
  * the SANDBOX providers (no real accounts). Failures are injected by wrapping the sandbox HTTP layer.
  */
 import {
+  AAD,
   accounts,
   analytics,
   auth,
@@ -10,6 +11,8 @@ import {
   changes,
   connections,
   createAppContext,
+  createKeyring,
+  decrypt,
   fx,
   loadEnv,
   oauthState,
@@ -19,7 +22,7 @@ import {
   type Actor,
   type AppContext,
 } from "@adcontrol/core";
-import { actionProposals, adAccounts, advertisingConnections, dailyInsights, googleCampaigns, notifications, syncJobs } from "@adcontrol/database";
+import { actionProposals, adAccounts, advertisingConnections, dailyInsights, googleCampaigns, googleConnections, metaConnections, notifications, syncJobs } from "@adcontrol/database";
 import { addDays, todayInTimezone } from "@adcontrol/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { readFileSync } from "node:fs";
@@ -79,6 +82,55 @@ describe.skipIf(!inject("dbReady"))("sync engine and failure scenarios (sandbox 
     const tables = await ctx.db.execute<{ t: string }>(sql`select tablename as t from pg_tables where schemaname = 'public'`);
     const names = tables.map((r) => r.t);
     for (const t of ["users", "ad_accounts", "daily_insights", "audit_logs", "sync_jobs", "action_proposals", "currency_exchange_rates"]) expect(names).toContain(t);
+  });
+
+  it("re-encrypts stored tokens after a key rotation and the old key can then be dropped", async () => {
+    const [before] = await ctx.db.select().from(googleConnections).where(eq(googleConnections.connectionId, connectionId));
+    expect(before!.refreshTokenEncrypted.startsWith("enc:v1:test:")).toBe(true);
+    const refreshToken = decrypt(ctx.keyring, before!.refreshTokenEncrypted, AAD.googleRefreshToken);
+
+    const newKey = Buffer.alloc(32, 9).toString("base64");
+    const rotatedEnv = loadEnv({ ...process.env, ENCRYPTION_KEY: newKey, ENCRYPTION_KEY_ID: "k2", ENCRYPTION_PREVIOUS_KEYS: `test:${process.env.ENCRYPTION_KEY}` }, { cache: false });
+    const rotated = createAppContext(rotatedEnv, { role: "test", sandboxFetch: sandbox.createSandboxFetch(rotatedEnv) });
+    try {
+      const first = await connections.reencryptStoredTokens(rotated);
+      expect(first.reencrypted).toBeGreaterThanOrEqual(1);
+      expect((await connections.reencryptStoredTokens(rotated)).reencrypted).toBe(0);
+    } finally {
+      await rotated.close();
+    }
+
+    const [after] = await ctx.db.select().from(googleConnections).where(eq(googleConnections.connectionId, connectionId));
+    expect(after!.refreshTokenEncrypted.startsWith("enc:v1:k2:")).toBe(true);
+    expect(after!.refreshTokenEncrypted).not.toContain(refreshToken);
+    // Only the new key is needed now.
+    expect(decrypt(createKeyring("k2", newKey), after!.refreshTokenEncrypted, AAD.googleRefreshToken)).toBe(refreshToken);
+
+    // Restore the original key so the rest of the suite (which uses ctx) can still read the tokens.
+    await ctx.db.update(googleConnections).set({ refreshTokenEncrypted: before!.refreshTokenEncrypted, accessTokenEncrypted: before!.accessTokenEncrypted }).where(eq(googleConnections.id, before!.id));
+  });
+
+  it("warns once a day before a Meta token or its data access expires", async () => {
+    const user = await auth.createUser(ctx, { email: "meta-owner@test.local", name: "Meta Owner", password: "Meta-Test-Password-1", role: "owner" });
+    const res = await connections.completeMetaOAuth(ctx, user.id, sandbox.issueSandboxCode(ctx.env, "meta"), actor);
+    const metaConnectionId = res.connection.id;
+    const count = async () =>
+      (await ctx.db.select().from(notifications).where(eq(notifications.type, "connection.expiring"))).length;
+
+    await ctx.db.update(metaConnections).set({ tokenExpiresAt: null, dataAccessExpiresAt: null }).where(eq(metaConnections.connectionId, metaConnectionId));
+    expect(await connections.warnIfMetaTokenExpiring(ctx, metaConnectionId)).toBe("ok");
+    expect(await count()).toBe(0);
+
+    await ctx.db
+      .update(metaConnections)
+      .set({ dataAccessExpiresAt: new Date(Date.now() + 2 * 86_400_000) })
+      .where(eq(metaConnections.connectionId, metaConnectionId));
+    expect(await connections.warnIfMetaTokenExpiring(ctx, metaConnectionId)).toBe("expiring");
+    expect(await connections.warnIfMetaTokenExpiring(ctx, metaConnectionId)).toBe("expiring");
+    const rows = await ctx.db.select().from(notifications).where(eq(notifications.type, "connection.expiring"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.severity).toBe("warning");
+    expect(rows[0]!.link).toBe("/connections");
   });
 
   it("collapses duplicate sync requests for the same account and job type", async () => {

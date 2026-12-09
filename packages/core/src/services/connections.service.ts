@@ -10,7 +10,7 @@ import { AppError, ERROR_CODES, notFound, type Platform } from "@adcontrol/share
 import { META_ACCOUNT_STATUS } from "@adcontrol/provider-types";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor, AppContext } from "../context";
-import { AAD, decrypt, encrypt } from "../crypto/encryption";
+import { AAD, decrypt, encrypt, needsReencryption } from "../crypto/encryption";
 import { ProviderError } from "../errors";
 import { GoogleAdsClient, normalizeCustomerId } from "../integrations/google/google.client";
 import { exchangeGoogleCode, fetchGoogleUserInfo, refreshGoogleAccessToken, revokeGoogleToken } from "../integrations/google/google.auth";
@@ -613,4 +613,83 @@ export async function googleDiagnostics(ctx: Ctx, connectionId: string): Promise
   const requestsToday = Number((await ctx.redis.get(`adcontrol:quota:google:requests:${day}`).catch(() => null)) ?? 0);
   checks.push({ id: "quota", label: "API requests today", status: "info", detail: `${requestsToday} requests (Basic access: 15,000 operations/day; Standard: higher)` });
   return { checks, quota: { requestsToday } };
+}
+
+/**
+ * Re-encrypts every stored provider token that was encrypted with an older key, so an old key can be
+ * removed from ENCRYPTION_PREVIOUS_KEYS after a rotation. Values are decrypted and re-encrypted in memory
+ * only; nothing is logged. Each row is updated only if it still holds the ciphertext that was read.
+ */
+export async function reencryptStoredTokens(ctx: Pick<Ctx, "db" | "keyring">): Promise<{ checked: number; reencrypted: number }> {
+  let checked = 0;
+  let reencrypted = 0;
+  const rotate = (value: string | null, aad: string): string | null => {
+    if (!value) return null;
+    checked++;
+    if (!needsReencryption(ctx.keyring, value)) return null;
+    return encrypt(ctx.keyring, decrypt(ctx.keyring, value, aad), aad);
+  };
+
+  for (const row of await ctx.db.select({ id: metaConnections.id, access: metaConnections.accessTokenEncrypted }).from(metaConnections)) {
+    const access = rotate(row.access, AAD.metaAccessToken);
+    if (!access) continue;
+    const updated = await ctx.db
+      .update(metaConnections)
+      .set({ accessTokenEncrypted: access, updatedAt: new Date() })
+      .where(and(eq(metaConnections.id, row.id), eq(metaConnections.accessTokenEncrypted, row.access)))
+      .returning({ id: metaConnections.id });
+    reencrypted += updated.length;
+  }
+
+  for (const row of await ctx.db
+    .select({ id: googleConnections.id, refresh: googleConnections.refreshTokenEncrypted, access: googleConnections.accessTokenEncrypted })
+    .from(googleConnections)) {
+    const refresh = rotate(row.refresh, AAD.googleRefreshToken);
+    const access = rotate(row.access, AAD.googleAccessToken);
+    if (!refresh && !access) continue;
+    const updated = await ctx.db
+      .update(googleConnections)
+      .set({ ...(refresh ? { refreshTokenEncrypted: refresh } : {}), ...(access ? { accessTokenEncrypted: access } : {}), updatedAt: new Date() })
+      .where(
+        and(
+          eq(googleConnections.id, row.id),
+          eq(googleConnections.refreshTokenEncrypted, row.refresh),
+          row.access === null ? isNull(googleConnections.accessTokenEncrypted) : eq(googleConnections.accessTokenEncrypted, row.access),
+        ),
+      )
+      .returning({ id: googleConnections.id });
+    reencrypted += updated.length * ((refresh ? 1 : 0) + (access ? 1 : 0));
+  }
+  return { checked, reencrypted };
+}
+
+const TOKEN_WARNING_DAYS = 7;
+
+/**
+ * Warns (once a day) when a Meta connection's token or its data-access window ends within a week, so someone can
+ * reconnect before syncing stops. System-user tokens that never expire report no expiry and never warn.
+ */
+export async function warnIfMetaTokenExpiring(ctx: Ctx, connectionId: string, now = new Date()): Promise<"expiring" | "ok"> {
+  const [row] = await ctx.db
+    .select({ tokenExpiresAt: metaConnections.tokenExpiresAt, dataAccessExpiresAt: metaConnections.dataAccessExpiresAt, name: advertisingConnections.displayName })
+    .from(metaConnections)
+    .innerJoin(advertisingConnections, eq(advertisingConnections.id, metaConnections.connectionId))
+    .where(eq(metaConnections.connectionId, connectionId))
+    .limit(1);
+  if (!row) return "ok";
+  const limit = now.getTime() + TOKEN_WARNING_DAYS * 86_400_000;
+  const ends = [row.tokenExpiresAt, row.dataAccessExpiresAt].filter((d): d is Date => d !== null && d.getTime() < limit);
+  if (ends.length === 0) return "ok";
+  const first = new Date(Math.min(...ends.map((d) => d.getTime())));
+  const expired = first.getTime() <= now.getTime();
+  await notify(ctx, {
+    type: "connection.expiring",
+    severity: expired ? "critical" : "warning",
+    title: expired ? `Meta connection ${row.name} has expired` : `Meta connection ${row.name} expires soon`,
+    body: `Access ${expired ? "ended" : "ends"} on ${first.toISOString().slice(0, 10)}. Reconnect Meta in Connections to keep syncing and managing these ad accounts.`,
+    link: "/connections",
+    dedupeKey: `meta-token-expiry:${connectionId}`,
+    dedupeWindowMinutes: 1440,
+  });
+  return "expiring";
 }

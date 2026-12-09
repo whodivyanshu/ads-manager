@@ -11,7 +11,15 @@ import { getMetaAdAccount } from "../integrations/meta/meta.resources";
 import { syncMetaAudiences, syncMetaCreatives, syncMetaInsights, syncMetaStructure } from "../integrations/meta/meta.sync";
 import { QUEUE_NAMES, type SyncJobPayload, type SyncJobType } from "../queues/definitions";
 import type { SyncStats } from "../sync/db-helpers";
-import { discoverGoogleAccounts, discoverMetaAccounts, getAccountOrThrow, googleClientForAccount, markConnectionFailed, metaClientForAccount } from "./connections.service";
+import {
+  discoverGoogleAccounts,
+  discoverMetaAccounts,
+  getAccountOrThrow,
+  googleClientForAccount,
+  markConnectionFailed,
+  metaClientForAccount,
+  warnIfMetaTokenExpiring,
+} from "./connections.service";
 import { notify } from "./notifications.service";
 import { getAllSettings } from "./settings.service";
 
@@ -223,7 +231,8 @@ async function executeSync(ctx: AppContext, p: SyncJobPayload): Promise<SyncStat
         if (status !== "ACTIVE" && account.status === "ACTIVE") {
           await notify(ctx, { type: "account.status", severity: "critical", title: `Meta account ${account.name} is ${status}`, link: `/settings?tab=accounts`, dedupeKey: `acct-status:${account.id}:${status}`, dedupeWindowMinutes: 1440 });
         }
-        return { status };
+        const token = account.connectionId ? await warnIfMetaTokenExpiring(ctx, account.connectionId) : "ok";
+        return { status, token };
       }
     }
   } else {

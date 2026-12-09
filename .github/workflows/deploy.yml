@@ -23,7 +23,7 @@ jobs:
       - name: Build images (Cloud Build)
         run: |
           echo "TAG=${GITHUB_SHA::12}" >> "$GITHUB_ENV"
-          gcloud builds submit . --config=deploy/gcp/cloudbuild.yaml --project=$PROJECT --region=$REGION --substitutions=_TAG=${GITHUB_SHA::12}
+          gcloud builds submit . --config=deploy/gcp/cloudbuild.yaml --project=$PROJECT --region=$REGION --substitutions=_TAG=${GITHUB_SHA::12} --gcs-source-staging-dir=gs://brandfactoryudaipur_cloudbuild/source
       - name: Run DB migrations + seed (on the GCP VM)
         run: gcloud compute ssh apps-vm --zone=$ZONE --project=$PROJECT --quiet --command="sudo /opt/apps/deploy.sh migrate-ads $TAG"
       - name: Deploy api, then web (Cloud Run)

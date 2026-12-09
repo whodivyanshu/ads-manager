@@ -15,3 +15,5 @@ substitutions:
   _TAG: manual
   _REG: asia-southeast1-docker.pkg.dev/brandfactoryudaipur/apps
 timeout: 2400s
+options:
+  logging: CLOUD_LOGGING_ONLY

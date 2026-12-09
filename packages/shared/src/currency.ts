@@ -30,17 +30,13 @@ export class InMemoryRateLookup implements RateLookup {
 
   find(from: string, to: string, date: string): ExchangeRate | null {
     if (from === to) return { base: from, quote: to, rate: 1, rateDate: date, source: "identity" };
-    const direct = this.latestOnOrBefore(`${from}:${to}`, date);
-    if (direct) return direct;
-    const inverse = this.latestOnOrBefore(`${to}:${from}`, date);
-    if (inverse && inverse.rate !== 0) {
-      return { base: from, quote: to, rate: 1 / inverse.rate, rateDate: inverse.rateDate, source: `${inverse.source} (inverted)` };
-    }
-    // Triangulate via USD or EUR if available.
+    const single = this.directOrInverse(from, to, date);
+    if (single) return single;
+    // Triangulate via USD or EUR (one hop only, so a missing pair can never recurse).
     for (const pivot of ["USD", "EUR"]) {
       if (pivot === from || pivot === to) continue;
-      const a = this.find(from, pivot, date);
-      const b = a ? this.find(pivot, to, date) : null;
+      const a = this.directOrInverse(from, pivot, date);
+      const b = a ? this.directOrInverse(pivot, to, date) : null;
       if (a && b) {
         return {
           base: from,
@@ -50,6 +46,16 @@ export class InMemoryRateLookup implements RateLookup {
           source: `triangulated via ${pivot}`,
         };
       }
+    }
+    return null;
+  }
+
+  private directOrInverse(from: string, to: string, date: string): ExchangeRate | null {
+    const direct = this.latestOnOrBefore(`${from}:${to}`, date);
+    if (direct) return direct;
+    const inverse = this.latestOnOrBefore(`${to}:${from}`, date);
+    if (inverse && inverse.rate !== 0) {
+      return { base: from, quote: to, rate: 1 / inverse.rate, rateDate: inverse.rateDate, source: `${inverse.source} (inverted)` };
     }
     return null;
   }

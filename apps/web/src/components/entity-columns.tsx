@@ -11,6 +11,11 @@ import { money, num, pct, ratio, titleCase } from "@/lib/format";
 import { useCan } from "@/lib/session";
 import type { EntityRow } from "@/lib/types";
 
+/** Platform reasons worth flagging: "paused"-type reasons just restate the configured status. */
+export function issueReasons(reasons: string[] | null | undefined) {
+  return (reasons ?? []).filter((r) => !/(^|_)PAUSED$|^PAUSED|REMOVED$|^ENDED$/i.test(r)).map((r) => (/^[A-Z0-9_]+$/.test(r) ? titleCase(r) : r));
+}
+
 type Totals = { spend: number; impressions: number; clicks: number; conversions: number; conversionValue: number; ctr: number | null; cpc: number | null; cpa: number | null; roas: number | null };
 
 export function nameColumn(opts: { href?: (r: EntityRow) => string | null; showAccount?: boolean; showParent?: boolean; footerLabel?: string } = {}): ColumnDef<EntityRow, unknown> {
@@ -69,9 +74,9 @@ export function statusColumns(level: ChangeLevel): ColumnDef<EntityRow, unknown>
         const r = row.original;
         return (
           <div className="flex items-center gap-1">
-            <DeliveryStatus platform={r.platform as Platform} status={r.deliveryStatus} title={r.deliveryReasons?.join("\n")} />
-            {r.deliveryReasons && r.deliveryReasons.length > 0 && (
-              <span title={r.deliveryReasons.join("\n")}>
+            <DeliveryStatus platform={r.platform as Platform} status={r.deliveryStatus} title={issueReasons(r.deliveryReasons).join("\n") || undefined} />
+            {issueReasons(r.deliveryReasons).length > 0 && (
+              <span title={issueReasons(r.deliveryReasons).join("\n")}>
                 <AlertTriangle className="size-3.5 text-warn" />
               </span>
             )}

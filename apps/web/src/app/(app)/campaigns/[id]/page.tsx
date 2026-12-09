@@ -10,6 +10,7 @@ import { GoogleAdGroups, GoogleAds, GoogleAssetGroups, GoogleCriteria, GoogleKey
 import { MetaAds, MetaAdSets } from "@/components/campaign/meta-panels";
 import { BudgetDialog, StatusToggle, useRefreshEntities } from "@/components/changes";
 import { TrendLine } from "@/components/charts";
+import { issueReasons } from "@/components/entity-columns";
 import { FilterBar } from "@/components/filter-bar";
 import { StatTile } from "@/components/metrics";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, KeyValue, PageHeader, Segmented, Skeleton, Tabs } from "@/components/ui/core";
@@ -139,7 +140,7 @@ export default function CampaignDetailPage() {
         <FilterBar showAccounts={false} showPlatforms={false} />
       </PageHeader>
 
-      {row?.deliveryReasons && row.deliveryReasons.length > 0 && <Alert tone="warning" title="Delivery issues reported by the platform">{row.deliveryReasons.join(" · ")}</Alert>}
+      {row && issueReasons(row.deliveryReasons).length > 0 && <Alert tone="warning" title="Delivery issues reported by the platform">{issueReasons(row.deliveryReasons).join(" · ")}</Alert>}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <StatTile label="Spend" metric="spend" value={totals ? money(totals.spend, cur) : <Skeleton className="h-7 w-24" />} />

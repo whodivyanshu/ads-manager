@@ -146,12 +146,12 @@ export function Switch({ checked, onChange, disabled, label, size = "md" }: { ch
   );
 }
 
-export function Checkbox({ checked, onChange, indeterminate, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; indeterminate?: boolean; label?: string; disabled?: boolean }) {
+export function Checkbox({ checked, onChange, indeterminate, label, text, disabled }: { checked: boolean; onChange: (v: boolean) => void; indeterminate?: boolean; label?: string; text?: ReactNode; disabled?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = Boolean(indeterminate) && !checked;
   }, [indeterminate, checked]);
-  return (
+  const input = (
     <input
       ref={ref}
       type="checkbox"
@@ -161,6 +161,13 @@ export function Checkbox({ checked, onChange, indeterminate, label, disabled }: 
       onChange={(e) => onChange(e.target.checked)}
       className="size-4 cursor-pointer rounded border-line-strong text-brand-600 accent-brand-600"
     />
+  );
+  if (!text) return input;
+  return (
+    <label className={cn("inline-flex cursor-pointer items-center gap-2 text-sm text-ink-2", disabled && "cursor-default opacity-60")}>
+      {input}
+      {text}
+    </label>
   );
 }
 

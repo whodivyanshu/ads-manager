@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ConfiguredStatus } from "@/components/badges";
 import { StatusToggle, useRefreshEntities } from "@/components/changes";
 import { DataTable } from "@/components/data-table";
-import { metricColumns, nameColumn, statusColumns } from "@/components/entity-columns";
+import { issueReasons, metricColumns, nameColumn, statusColumns } from "@/components/entity-columns";
 import { Alert, Badge, Button, Card, Dialog, EmptyState, Field, Input, Select, Switch, Textarea } from "@/components/ui/core";
 import { useToast } from "@/components/ui/toast";
 import { api, errorMessage } from "@/lib/api";
@@ -145,7 +145,7 @@ export function GoogleAds({ rows, adGroups }: { rows: EntityRow[]; adGroups: Ent
                 <p className="mt-1 text-sm text-ink-2">{(x.descriptions ?? []).slice(0, 2).map((d) => d.text).join(" ")}</p>
               </div>
               {(x.headlines?.length ?? 0) > 3 && <p className="text-xs text-muted">{x.headlines!.length} headlines, {x.descriptions?.length ?? 0} descriptions — Google combines them automatically.</p>}
-              {r.deliveryReasons && r.deliveryReasons.length > 0 && <Alert tone="warning">{r.deliveryReasons.join(" · ")}</Alert>}
+              {issueReasons(r.deliveryReasons).length > 0 && <Alert tone="warning">{issueReasons(r.deliveryReasons).join(" · ")}</Alert>}
               <div className="grid grid-cols-4 gap-2 border-t border-line pt-3 text-xs">
                 <Stat label="Spend" value={money(r.metrics.spend, r.currency)} />
                 <Stat label="CTR" value={pct(r.metrics.ctr)} />
@@ -170,7 +170,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function LinesField({ label, values, onChange, max, min, limit }: { label: string; values: string[]; onChange: (v: string[]) => void; max: number; min: number; limit: number }) {
+export function LinesField({ label, values, onChange, max, min, limit }: { label: string; values: string[]; onChange: (v: string[]) => void; max: number; min: number; limit: number }) {
   return (
     <Field label={`${label} (${values.filter((v) => v.trim()).length}/${max}, at least ${min})`}>
       <div className="space-y-1.5">

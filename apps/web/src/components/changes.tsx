@@ -82,6 +82,7 @@ export function BudgetDialog({
   current,
   budgetType = "daily",
   note,
+  initialAmount,
 }: {
   open: boolean;
   onClose: () => void;
@@ -92,19 +93,22 @@ export function BudgetDialog({
   current: number | null;
   budgetType?: "daily" | "lifetime";
   note?: string;
+  /** Pre-filled new amount (e.g. from a recommendation); defaults to the current budget. */
+  initialAmount?: number | null;
 }) {
   const toast = useToast();
   const refresh = useRefreshEntities();
-  const [amount, setAmount] = useState<string>(current ? String(Math.round(current * 100) / 100) : "");
+  const start = initialAmount ?? current;
+  const [amount, setAmount] = useState<string>(start ? String(Math.round(start * 100) / 100) : "");
   const [reason, setReason] = useState("");
   const [needsConfirm, setNeedsConfirm] = useState<SafetyCheck[] | null>(null);
   useEffect(() => {
     if (open) {
-      setAmount(current ? String(Math.round(current * 100) / 100) : "");
+      setAmount(start ? String(Math.round(start * 100) / 100) : "");
       setNeedsConfirm(null);
       setReason("");
     }
-  }, [open, current]);
+  }, [open, start]);
   const value = Number(amount);
   const valid = Number.isFinite(value) && value > 0;
   const preview = useQuery({

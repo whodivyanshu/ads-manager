@@ -98,7 +98,7 @@ export async function getRecommendations(ctx: Ctx, filters: Partial<AnalyticsFil
         evidence: { roas: r2(m.roas), accountRoas: r2(acctRoas), spend: r2(m.spend), spendShare: r2(share * 100) },
         suggestedAction:
           c.budget?.editable && c.budget.amount
-            ? { changeType: "change_budget", label: "Reduce budget 20%", payload: { amount: r2(c.budget.amount * 0.8), budgetType: c.budget.type, currency: c.currency } }
+            ? { changeType: "change_budget", label: "Reduce budget 20%", payload: { amount: r2(c.budget.amount * 0.8), currentAmount: c.budget.amount, budgetType: c.budget.type, currency: c.currency } }
             : { changeType: "review", label: "Review ad set budgets" },
         range,
         currency: c.currency,
@@ -181,7 +181,7 @@ export async function getRecommendations(ctx: Ctx, filters: Partial<AnalyticsFil
       platform: "google",
       entity: { level: "campaign", id: c.id, name: c.name, adAccountId: c.adAccountId, accountName: c.accountName },
       evidence: { searchBudgetLostIS: r2(row.budgetLost * 100), searchIS: r2((row.searchImpressionShare ?? 0) * 100), roas: r2(c.metrics.roas) },
-      suggestedAction: c.budget?.editable && c.budget.amount ? { changeType: "change_budget", label: "Increase budget 15%", payload: { amount: r2(c.budget.amount * 1.15), budgetType: "daily", currency: c.currency } } : null,
+      suggestedAction: c.budget?.editable && c.budget.amount ? { changeType: "change_budget", label: "Increase budget 15%", payload: { amount: r2(c.budget.amount * 1.15), currentAmount: c.budget.amount, budgetType: "daily", currency: c.currency } } : null,
       range,
       currency: c.currency,
     });

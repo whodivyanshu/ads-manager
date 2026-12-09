@@ -1,4 +1,4 @@
-import { CAMPAIGN_IS_METRICS, CORE_METRICS, gaql } from "./google.gaql";
+import { ASSET_GROUP_METRICS, CAMPAIGN_IS_METRICS, CORE_METRICS, gaql } from "./google.gaql";
 
 /**
  * Managed GAQL templates. Every report AdControl runs comes from here (or from the validated builder),
@@ -273,7 +273,7 @@ export const GOOGLE_QUERIES = {
 
   assetGroupDaily: (from: string, to: string) =>
     gaql()
-      .select("asset_group.id", "campaign.id", "segments.date", ...CORE_METRICS)
+      .select("asset_group.id", "campaign.id", "segments.date", ...ASSET_GROUP_METRICS)
       .from("asset_group")
       .dateRange(from, to)
       .build(),

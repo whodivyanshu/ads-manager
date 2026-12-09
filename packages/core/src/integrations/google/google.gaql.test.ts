@@ -37,3 +37,15 @@ describe("GAQL builder", () => {
     expect(() => validateGaql("DELETE FROM campaign")).toThrow(GaqlError);
   });
 });
+
+describe("asset group insights query", () => {
+  it("does not select metrics.average_cpm, which asset_group rejects", async () => {
+    const { GOOGLE_QUERIES } = await import("./google.queries");
+    const q = GOOGLE_QUERIES.assetGroupDaily("2026-12-01", "2026-12-08");
+    expect(q).toContain("FROM asset_group");
+    expect(q).not.toContain("metrics.average_cpm");
+    expect(q).toContain("metrics.cost_micros");
+    // other levels keep it
+    expect(GOOGLE_QUERIES.campaignDaily("2026-12-01", "2026-12-08")).toContain("metrics.average_cpm");
+  });
+});

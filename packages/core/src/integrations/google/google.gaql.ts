@@ -143,6 +143,12 @@ export const CORE_METRICS = [
   "metrics.value_per_conversion",
 ];
 
+/**
+ * asset_group (Performance Max) rejects metrics.average_cpm with PROHIBITED_METRIC_IN_SELECT_OR_WHERE_CLAUSE.
+ * CPM is derived from spend and impressions anyway, so asset-group rows simply omit the platform's own value.
+ */
+export const ASSET_GROUP_METRICS = CORE_METRICS.filter((m) => m !== "metrics.average_cpm");
+
 export const CAMPAIGN_IS_METRICS = [
   "metrics.search_impression_share",
   "metrics.search_budget_lost_impression_share",

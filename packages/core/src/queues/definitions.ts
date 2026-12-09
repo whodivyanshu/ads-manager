@@ -3,7 +3,6 @@ import type { Platform } from "@adcontrol/shared";
 export const QUEUE_NAMES = {
   metaSync: "meta-sync",
   googleSync: "google-sync",
-  insightsSync: "insights-sync",
   reporting: "reporting",
   automation: "automation",
   notifications: "notifications",

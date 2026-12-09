@@ -64,7 +64,7 @@ Main tables:
 
 ## Sync engine
 
-Sync jobs are rows in `sync_jobs` plus BullMQ jobs (`meta-sync`, `google-sync`, `insights-sync`). The rules:
+Sync jobs are rows in `sync_jobs` plus BullMQ jobs on the `meta-sync` and `google-sync` queues (structure and insights alike). The rules:
 
 - **Deduplication.** A request for an account and job type that is already queued or running is collapsed. BullMQ's
   job ID dedupe and a database check both enforce this.

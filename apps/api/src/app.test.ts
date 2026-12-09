@@ -4,7 +4,7 @@
  * the test database (see tests/global-setup.ts).
  */
 import { AAD, changes, createAppContext, decrypt, loadEnv, sandbox, sync, type AppContext } from "@adcontrol/core";
-import { adAccounts, auditLogs, googleConnections } from "@adcontrol/database";
+import { adAccounts, auditLogs, googleConnections, metaConnections } from "@adcontrol/database";
 import { and, desc, eq } from "drizzle-orm";
 import type { InjectOptions } from "fastify";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
@@ -284,6 +284,90 @@ describe.skipIf(!inject("dbReady"))("API (sandbox providers)", () => {
       await expect(
         changes.changeBudget(ctx, { type: "ai", label: "assistant" }, { level: "campaign", id: campaignId, amount: 5000, confirm: true }),
       ).rejects.toMatchObject({ code: "SAFETY_BLOCKED" });
+    });
+  });
+
+  // ------------------------------------------------------------------ Meta (sandbox)
+
+  describe("Meta sandbox flow", () => {
+    let accountId = "";
+    let cboCampaignId = "";
+    let adsetModeCampaignId = "";
+
+    it("connects through Facebook Login, checks permissions and stores the token encrypted", async () => {
+      const start = await call("POST", "/api/connections/meta/start", { body: {} });
+      expect(start.status).toBe(200);
+      const state = new URL(start.data.url).searchParams.get("state")!;
+      const cb = await call("GET", `/api/meta/callback?${new URLSearchParams({ code: sandbox.issueSandboxCode(ctx.env, "meta"), state })}`);
+      expect(cb.status).toBe(302);
+      expect(new URL(cb.res.headers.location as string).searchParams.get("connected")).toBe("meta");
+
+      const [conn] = await ctx.db.select().from(metaConnections).limit(1);
+      expect(conn!.accessTokenEncrypted.startsWith("enc:v1:")).toBe(true);
+      expect(conn!.grantedPermissions).toEqual(expect.arrayContaining(["ads_read", "ads_management", "business_management"]));
+      const token = decrypt(ctx.keyring, conn!.accessTokenEncrypted, AAD.metaAccessToken);
+      const list = await call("GET", "/api/connections");
+      expect(JSON.stringify(list.data)).not.toContain(token);
+    });
+
+    it("manages a discovered ad account and syncs its structure", async () => {
+      const list = await call("GET", "/api/accounts?platform=meta");
+      const account = (list.data as { id: string; externalId: string; currency: string }[]).find((a) => a.externalId.endsWith("1010000001"));
+      expect(account?.currency).toBe("INR");
+      accountId = account!.id;
+      expect((await call("PATCH", `/api/accounts/${accountId}`, { body: { isManaged: true } })).status).toBe(200);
+      const job = await sync.enqueueSync(ctx, { platform: "meta", adAccountId: accountId, jobType: "structure", trigger: "manual" });
+      await sync.runSyncJob(ctx, { syncJobId: job.syncJobId, platform: "meta", adAccountId: accountId, jobType: "structure", trigger: "manual" }, { attempt: 1, maxAttempts: 1 });
+      const campaigns = await call("GET", `/api/campaigns?accountIds=${accountId}`);
+      expect(campaigns.status).toBe(200);
+    });
+
+    it("creates campaigns PAUSED by default, with the budget where Meta expects it", async () => {
+      const cbo = await call("POST", "/api/meta/campaigns", {
+        body: { adAccountId: accountId, name: "Integration Test – CBO", objective: "OUTCOME_SALES", budgetMode: "campaign", dailyBudget: 2000 },
+      });
+      expect(cbo.status, JSON.stringify(cbo.error)).toBe(200);
+      expect(cbo.data.status).toBe("PAUSED");
+      cboCampaignId = cbo.data.id;
+
+      const abo = await call("POST", "/api/meta/campaigns", {
+        body: { adAccountId: accountId, name: "Integration Test – ad set budgets", objective: "OUTCOME_TRAFFIC", budgetMode: "adset" },
+      });
+      expect(abo.status, JSON.stringify(abo.error)).toBe(200);
+      adsetModeCampaignId = abo.data.id;
+
+      // A campaign-level budget in ad set budget mode is a validation error, not a silent no-op.
+      const invalid = await call("POST", "/api/meta/campaigns", {
+        body: { adAccountId: accountId, name: "Invalid", objective: "OUTCOME_SALES", budgetMode: "adset", dailyBudget: 500 },
+      });
+      expect(invalid.status).toBe(400);
+      expect(invalid.error?.code).toBe("VALIDATION_ERROR");
+    });
+
+    it("changes a campaign budget (Meta stores minor units) and verifies it", async () => {
+      const r = await call("POST", `/api/entities/campaign/${cboCampaignId}/budget`, { body: { amount: 2200 } });
+      expect(r.status, JSON.stringify(r.error)).toBe(200);
+      expect(r.data.previous.amount).toBe(2000);
+      expect(r.data.current.amount).toBe(2200);
+      expect(r.data.verified).toBe(true);
+    });
+
+    it("refuses a campaign budget change when budgets live on the ad sets", async () => {
+      const r = await call("POST", `/api/entities/campaign/${adsetModeCampaignId}/budget`, { body: { amount: 1000 } });
+      expect(r.status).toBe(422);
+      expect(r.error?.message).toMatch(/ad set budgets/);
+    });
+
+    it("pauses and re-enables a campaign, auditing each change", async () => {
+      const on = await call("POST", `/api/entities/campaign/${cboCampaignId}/status`, { body: { status: "active" } });
+      expect(on.status, JSON.stringify(on.error)).toBe(200);
+      const off = await call("POST", `/api/entities/campaign/${cboCampaignId}/status`, { body: { status: "paused" } });
+      expect(off.status, JSON.stringify(off.error)).toBe(200);
+      const rows = await ctx.db
+        .select()
+        .from(auditLogs)
+        .where(and(eq(auditLogs.resourceId, cboCampaignId), eq(auditLogs.result, "success")));
+      expect(rows.length).toBeGreaterThanOrEqual(3);
     });
   });
 });

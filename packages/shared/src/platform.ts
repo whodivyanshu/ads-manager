@@ -67,12 +67,15 @@ export function deliveryStatusTone(platform: Platform, deliveryStatus: string | 
   return map[deliveryStatus.toUpperCase()] ?? "neutral";
 }
 
+const ENUM_ACRONYMS = new Set(["cpa", "cpc", "cpm", "cpv", "roas", "ctr", "url", "id", "dpa", "pmax", "rsa", "cbo", "abo", "api", "fx"]);
+
+/** TARGET_CPA → "Target CPA", PERFORMANCE_MAX → "Performance Max". */
 export function humanizeEnum(value: string | null | undefined): string {
   if (!value) return "—";
   return value
     .toLowerCase()
     .split("_")
-    .map((w) => (w.length ? w[0]!.toUpperCase() + w.slice(1) : w))
+    .map((w) => (ENUM_ACRONYMS.has(w) ? w.toUpperCase() : w.length ? w[0]!.toUpperCase() + w.slice(1) : w))
     .join(" ");
 }
 

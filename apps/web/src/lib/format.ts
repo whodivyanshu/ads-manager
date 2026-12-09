@@ -51,12 +51,15 @@ export function relative(d: string | null | undefined) {
   return fmt(Math.round(abs / 86400_000), "day");
 }
 
+/** Abbreviations that stay upper-case in labels built from provider enums (TARGET_CPA → "Target CPA"). */
+const ACRONYMS = new Set(["cpa", "cpc", "cpm", "cpv", "roas", "ctr", "url", "id", "dpa", "pmax", "rsa", "cbo", "abo", "api", "fx"]);
+
 export function titleCase(s: string | null | undefined) {
   if (!s) return "—";
   return s
     .toLowerCase()
     .split(/[_\s]+/)
-    .map((w) => (w ? w[0]!.toUpperCase() + w.slice(1) : w))
+    .map((w) => (ACRONYMS.has(w) ? w.toUpperCase() : w ? w[0]!.toUpperCase() + w.slice(1) : w))
     .join(" ");
 }
 

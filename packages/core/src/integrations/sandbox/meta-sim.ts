@@ -498,6 +498,21 @@ export function createMetaSandboxFetch(opts: SandboxOptions): FetchLike {
       const fields = parseFields(params.fields);
       const [first, second, third] = segments;
 
+      // --- multiple-ID read: GET /?ids=a,b&fields=… returns { a: {...}, b: {...} } ---
+      if (!first && method === "GET" && params.ids) {
+        const out: Record<string, unknown> = {};
+        for (const oid of params.ids.split(",").map((x) => x.trim()).filter(Boolean)) {
+          const c = w.meta.campaigns.find((x) => x.id === oid);
+          const s2 = w.meta.adsets.find((x) => x.id === oid);
+          const a2 = w.meta.ads.find((x) => x.id === oid);
+          const cr = w.meta.creatives.find((x) => x.id === oid);
+          const obj = c ? serializeCampaign(w, c) : s2 ? serializeAdSet(w, s2) : a2 ? serializeAd(w, a2) : cr ? serializeCreative(w, cr, opts.appUrl) : null;
+          if (!obj) throw new GraphError(400, 100, `Unsupported get request. Object with ID '${oid}' does not exist, cannot be loaded due to missing permissions, or does not support this operation.`, 33);
+          out[oid] = pick(obj, fields);
+        }
+        return json(200, out);
+      }
+
       // --- me/* ---
       if (first === "me") {
         if (!second) return json(200, pick({ id: w.meta.user.id, name: token.startsWith("sbx_sys") ? "AdControl System User (sandbox)" : w.meta.user.name }, fields));

@@ -28,6 +28,8 @@
     "@tailwindcss/postcss": "^4.1.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "tailwindcss": "^4.1.0"
+    "tailwindcss": "^4.1.0",
+    "@adcontrol/core": "workspace:*",
+    "@types/node": "^22.15.0"
   }
 }

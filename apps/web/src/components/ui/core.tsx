@@ -52,7 +52,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 // ------------------------------------------------------------------ Card
 export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("rounded-card border border-line bg-surface shadow-card", className)} {...rest}>
+    <div className={cn("min-w-0 rounded-card border border-line bg-surface shadow-card", className)} {...rest}>
       {children}
     </div>
   );
@@ -93,19 +93,21 @@ export function Badge({ tone = "neutral", children, className, dot, title }: { t
 }
 
 // ------------------------------------------------------------------ Form controls
-const control = "w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink shadow-sm placeholder:text-faint focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:bg-gray-50 disabled:text-muted";
+/** Full width unless the caller sets its own width class. */
+const widthOf = (className?: string) => (/(^|\s)(w-|min-w-|flex-1)/.test(className ?? "") ? "" : "w-full");
+const control = "rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink shadow-sm placeholder:text-faint focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:bg-gray-50 disabled:text-muted";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(function Input({ className, invalid, ...rest }, ref) {
-  return <input ref={ref} className={cn(control, "h-9", invalid && "border-bad focus:border-bad focus:ring-red-100", className)} {...rest} />;
+  return <input ref={ref} className={cn(control, widthOf(className), "h-9", invalid && "border-bad focus:border-bad focus:ring-red-100", className)} {...rest} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }>(function Textarea({ className, invalid, ...rest }, ref) {
-  return <textarea ref={ref} className={cn(control, "min-h-20 py-2", invalid && "border-bad", className)} {...rest} />;
+  return <textarea ref={ref} className={cn(control, widthOf(className), "min-h-20 py-2", invalid && "border-bad", className)} {...rest} />;
 });
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }>(function Select({ className, invalid, children, ...rest }, ref) {
   return (
-    <select ref={ref} className={cn(control, "h-9 pr-8", invalid && "border-bad", className)} {...rest}>
+    <select ref={ref} className={cn(control, widthOf(className), "h-9 pr-8", invalid && "border-bad", className)} {...rest}>
       {children}
     </select>
   );
@@ -168,7 +170,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-gray-200/70", className)} />;
+  return <span aria-hidden className={cn("block animate-pulse rounded-md bg-gray-200/70", className)} />;
 }
 
 export function EmptyState({ icon, title, description, action, className }: { icon?: ReactNode; title: string; description?: ReactNode; action?: ReactNode; className?: string }) {
@@ -193,7 +195,7 @@ export function Alert({ tone = "info", title, children, className, action }: { t
     <div className={cn("flex items-start gap-3 rounded-lg border px-3 py-2.5 text-sm", styles, className)}>
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
-        {children && <div className={cn(title && "mt-0.5", "opacity-90")}>{children}</div>}
+        {children && <div className={cn(title ? "mt-0.5" : null, "opacity-90")}>{children}</div>}
       </div>
       {action}
     </div>

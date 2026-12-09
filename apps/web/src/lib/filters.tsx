@@ -67,3 +67,18 @@ export function useFilters() {
   );
   return { ...ctx, query };
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The global filters as a JSON body for POST /reports/* (arrays, no nulls, brand UUIDs only). */
+export function reportFilters(q: ReturnType<typeof useFilters>["query"]) {
+  return {
+    preset: q.preset,
+    ...(q.from ? { from: q.from } : {}),
+    ...(q.to ? { to: q.to } : {}),
+    platforms: q.platforms,
+    brandIds: q.brandIds.filter((b) => UUID.test(b)),
+    accountIds: q.accountIds,
+    ...(q.reportingCurrency ? { reportingCurrency: q.reportingCurrency } : {}),
+  };
+}

@@ -340,6 +340,20 @@ export async function listMetaAdSets(ctx: Ctx, opts: ChildListOptions): Promise<
   });
 }
 
+/** Flattens Meta's ad_review_feedback ({ global: { "Policy": "explanation" }, placement_specific: {...} }) into readable lines. */
+function metaReviewReasons(feedback: Record<string, unknown> | null | undefined): string[] {
+  if (!feedback) return [];
+  const out: string[] = [];
+  for (const [scope, value] of Object.entries(feedback)) {
+    if (value && typeof value === "object") {
+      for (const [policy, text] of Object.entries(value as Record<string, unknown>)) {
+        out.push(`${policy}${scope !== "global" ? ` (${scope.replace(/_/g, " ")})` : ""}: ${typeof text === "string" ? text : JSON.stringify(text)}`);
+      }
+    } else if (typeof value === "string") out.push(`${scope}: ${value}`);
+  }
+  return out;
+}
+
 export async function listMetaAds(ctx: Ctx, opts: ChildListOptions): Promise<EntityRow[]> {
   const where = [opts.includeRemoved ? undefined : isNull(metaAds.deletedAt)];
   if (opts.campaignId) where.push(eq(metaAds.campaignId, opts.campaignId));
@@ -357,7 +371,7 @@ export async function listMetaAds(ctx: Ctx, opts: ChildListOptions): Promise<Ent
   const metrics = await metricsByEntity(ctx, accIds, "ad", opts.range);
   return ads.map(({ ad, setName, campaignName, creative }) => {
     const a = accounts.get(ad.adAccountId)!;
-    const reasons = ad.reviewFeedback ? Object.entries(ad.reviewFeedback).map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`) : [];
+    const reasons = metaReviewReasons(ad.reviewFeedback);
     return {
       ...baseRow(a, "ad", "meta"),
       id: ad.id,

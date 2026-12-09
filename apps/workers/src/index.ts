@@ -3,12 +3,13 @@
  *  - meta-sync / google-sync   provider synchronisation jobs (retry with exponential backoff, per-account lock)
  *  - maintenance               every minute: schedule due syncs; hourly: stale job cleanup; daily: log pruning
  *  - automation                every minute: evaluate due automation rules, expire stale proposals
- *  - reporting                 daily exchange-rate refresh
+ *  - reporting                 exchange-rate refresh every 6 hours; hourly: scheduled saved reports
  *  - notifications             outbound webhook delivery
  *  - dead-letter               jobs that exhausted their retries are copied here for inspection
  */
 import {
   automationEngine,
+  reports,
   createAppContext,
   fx,
   loadEnv,
@@ -71,6 +72,7 @@ async function reporting(ctx: Ctx, job: Job) {
     const base = await settings.getSetting(ctx, "reporting.currency");
     return fx.refreshExchangeRates(ctx, { base });
   }
+  if (job.name === "scheduled-reports") return reports.runDueScheduledReports(ctx);
   throw new UnrecoverableError(`Unknown reporting job ${job.name}`);
 }
 
@@ -123,6 +125,7 @@ async function main() {
   await q.get(QUEUE_NAMES.maintenance).upsertJobScheduler("cleanup", { every: 3600_000 }, { name: "cleanup", opts: { attempts: 1 } });
   await q.get(QUEUE_NAMES.maintenance).upsertJobScheduler("prune-logs", { pattern: "17 3 * * *" }, { name: "prune-logs", opts: { attempts: 2 } });
   await q.get(QUEUE_NAMES.automation).upsertJobScheduler("evaluate-due", { every: 60_000 }, { name: "evaluate-due", opts: { attempts: 1 } });
+  await q.get(QUEUE_NAMES.reporting).upsertJobScheduler("scheduled-reports", { pattern: "41 * * * *" }, { name: "scheduled-reports", opts: { attempts: 1 } });
   await q.get(QUEUE_NAMES.reporting).upsertJobScheduler("fx-rates", { pattern: "23 */6 * * *" }, { name: "fx-rates", opts: { attempts: 3 } });
 
   const beat = () => ctx.redis.set(HEARTBEAT_KEY, String(Date.now()), "EX", 300).catch(() => undefined);

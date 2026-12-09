@@ -258,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </aside>
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-60" style={{ ["--shell-banners" as string]: `${(sandbox.length > 0 ? 28 : 0) + (killSwitch ? 28 : 0)}px` }}>
         {sandbox.length > 0 && (
           <div className="bg-amber-400 px-4 py-1.5 text-center text-xs font-medium text-amber-950">
             Sandbox mode — {sandbox.map((s) => (s.platform === "meta" ? "Meta" : "Google Ads")).join(" and ")} data is simulated. No real advertising account is touched.

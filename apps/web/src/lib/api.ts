@@ -69,13 +69,13 @@ export const api = {
   patch: <T>(path: string, body: unknown = {}) => request<T>("PATCH", path, body),
   delete: <T>(path: string) => request<T>("DELETE", path),
   upload: <T>(path: string, form: FormData) => request<T>("POST", path, form),
-  /** Downloads a POST response (e.g. CSV export) as a file. */
-  async download(path: string, body: unknown, fallbackName: string) {
+  /** Downloads a response (e.g. CSV export) as a file. POST sends `body` as JSON; GET ignores it. */
+  async download(path: string, body: unknown, fallbackName: string, method: "POST" | "GET" = "POST") {
     const res = await fetch(`/api${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", ...(csrfToken ? { "x-csrf-token": csrfToken } : {}) },
+      method,
+      headers: method === "POST" ? { "content-type": "application/json", ...(csrfToken ? { "x-csrf-token": csrfToken } : {}) } : {},
       credentials: "same-origin",
-      body: JSON.stringify(body),
+      body: method === "POST" ? JSON.stringify(body) : undefined,
     });
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));

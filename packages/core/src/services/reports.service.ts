@@ -5,6 +5,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Actor, AppContext } from "../context";
 import { getDimensionReport, type ReportDimension } from "./analytics.service";
 import { recordAudit } from "./audit.service";
+import { notify } from "./notifications.service";
 
 type Ctx = Pick<AppContext, "db" | "redis" | "logger">;
 
@@ -106,4 +107,45 @@ export async function runSavedReport(ctx: Ctx, id: string) {
   const result = await runReport(ctx, r.config);
   await ctx.db.update(savedReports).set({ lastRunAt: new Date() }).where(eq(savedReports.id, id));
   return { report: { id: r.id, name: r.name, version: r.version }, ...result };
+}
+
+const SCHEDULE_MS: Record<string, number> = { daily: 24 * 3600_000, weekly: 7 * 24 * 3600_000, monthly: 30 * 24 * 3600_000 };
+
+/**
+ * Runs saved reports whose schedule is due and posts an in-app notification (and the notification webhook, when
+ * configured) with headline totals and a link to the report. Called hourly by the reporting worker.
+ */
+export async function runDueScheduledReports(ctx: Pick<AppContext, "db" | "redis" | "logger" | "queues">, now = new Date()) {
+  const due = (await ctx.db.select().from(savedReports).where(and(isNull(savedReports.deletedAt), sql`${savedReports.schedule} is not null`))).filter(
+    (r) => r.schedule && SCHEDULE_MS[r.schedule] && (!r.lastRunAt || now.getTime() - r.lastRunAt.getTime() >= SCHEDULE_MS[r.schedule]! - 5 * 60_000),
+  );
+  let ran = 0;
+  for (const r of due) {
+    try {
+      const result = await runSavedReport(ctx, r.id);
+      const t = result.totals as Record<string, number | null>;
+      const cur = result.scope.reportingCurrency;
+      const fmt = (v: number | null | undefined, d = 2) => (v == null ? "–" : v.toLocaleString("en-US", { maximumFractionDigits: d }));
+      const parts = [
+        t.spend !== undefined && `Spend ${fmt(t.spend)} ${cur}`,
+        t.conversionValue !== undefined && `Revenue ${fmt(t.conversionValue)} ${cur}`,
+        t.roas !== undefined && `ROAS ${fmt(t.roas)}`,
+        t.conversions !== undefined && `Conversions ${fmt(t.conversions, 0)}`,
+      ].filter(Boolean);
+      await notify(ctx, {
+        type: "report.scheduled",
+        severity: "info",
+        title: `${r.schedule![0]!.toUpperCase()}${r.schedule!.slice(1)} report ready: ${r.name}`,
+        body: `${result.scope.range.from} → ${result.scope.range.to}. ${parts.join(" · ")}`,
+        link: `/reports?r=${r.id}`,
+        data: { reportId: r.id, version: result.report.version, rows: result.rows.length },
+        dedupeKey: `report:${r.id}:${now.toISOString().slice(0, 10)}`,
+        dedupeWindowMinutes: 60 * 20,
+      });
+      ran++;
+    } catch (err) {
+      ctx.logger.warn({ reportId: r.id, err: err instanceof Error ? err.message : String(err) }, "scheduled report failed");
+    }
+  }
+  return { due: due.length, ran };
 }

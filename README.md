@@ -99,7 +99,7 @@ To try the AI assistant, add a provider API key and a model ID. See [docs/ai-ass
 
 ## Tests
 
-`pnpm test` runs about 140 tests:
+`pnpm test` runs 146 tests (see [PROJECT_STATUS.md](PROJECT_STATUS.md) for the coverage map):
 
 - **Unit tests:**
   - money, micros and Meta minor units
@@ -111,9 +111,9 @@ To try the AI assistant, add a provider API key and a model ID. See [docs/ai-ass
 - **Provider adapter tests** against scripted HTTP: rate limits with server delays, exhausted quota, expired or revoked tokens, missing permissions, timeouts, partial failure, and **no blind retry of creates**, which prevents duplicate campaigns.
 - **API integration tests** run the real Fastify app on a throwaway database with sandbox providers:
   - sessions, CSRF tokens, Origin checks and role checks
-  - Google OAuth with state and PKCE; tokens stored encrypted and never returned to the browser
+  - Google OAuth with state and PKCE, and Meta Facebook Login with permission checks; tokens stored encrypted and never returned to the browser
   - account discovery under a manager (MCC) account
-  - campaigns created PAUSED and verified by read-back
+  - campaigns created PAUSED and verified by read-back; Meta budget placement (campaign or ad set) enforced
   - budget changes that are allowed, need confirmation, or are blocked, with before/after values in the audit trail
   - the kill switch, and AI changes that cannot override limits
 - **Sync worker tests:**
@@ -121,6 +121,7 @@ To try the AI assistant, add a provider API key and a model ID. See [docs/ai-ass
   - insights stored at campaign level with no double counting
   - currencies never summed without a rate, and the rate always disclosed
   - duplicate and stale proposals, revoked access, and retryable rate limits
+  - encryption key rotation with re-encryption, Meta token expiry warnings, and unsupported Google combinations refused before any API call
 
 CI (`.github/workflows/ci.yml`) runs the typecheck, all tests against Postgres and Redis service containers, all three builds, and the Docker image builds.
 

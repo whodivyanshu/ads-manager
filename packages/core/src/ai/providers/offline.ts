@@ -1,5 +1,8 @@
 import { runTool, type AgentResult, type AgentRunOptions, type AiProvider, type ToolCallRecord } from "./types";
 
+/** Markdown table cell: names such as "BC | Prospecting" must not split the row. */
+const cell = (v: unknown) => String(v ?? "–").replace(/\|/g, "\\|").replace(/\n/g, " ");
+
 /**
  * Built-in offline analyst (development / sandbox only). It is NOT an LLM: it routes the question to one of the
  * read-only data tools and renders the real tool output as a structured summary. It never invents numbers and
@@ -36,7 +39,7 @@ export class OfflineAnalystProvider implements AiProvider {
     return {
       provider: this.id,
       model: this.defaultModel,
-      text: `${text}\n\n_Offline analyst (no AI provider configured): answers are generated from AdControl's synced data with fixed templates. Add an Anthropic, OpenAI or Gemini API key for conversational analysis and change proposals._`,
+      text: `${text}\n\n_Offline analyst (no AI provider configured): answers are generated from AdControl's synced data with fixed templates. Configure an Anthropic, OpenAI or Gemini API key and model ID (see docs/ai-assistant.md) for conversational analysis and change proposals._`,
       toolCalls: log,
       usage: { inputTokens: 0, outputTokens: 0 },
       stopReason: "end_turn",
@@ -73,7 +76,7 @@ function render(tool: string, d: Record<string, unknown>): string {
     const rows = (d.campaigns as Record<string, unknown>[]) ?? [];
     const range = d.range as { from: string; to: string };
     lines.push(`**Campaigns ${range.from} → ${range.to}** (amounts in each account's currency)`, "", "| Campaign | Platform | Status | Spend | Conv. | ROAS | CPA |", "|---|---|---|---|---|---|---|");
-    for (const c of rows) lines.push(`| ${c.name} | ${c.platform} | ${c.status} / ${c.delivery ?? "–"} | ${fmt(c.spend)} ${c.currency} | ${fmt(c.conversions)} | ${fmt(c.roas)} | ${fmt(c.cpa)} |`);
+    for (const c of rows) lines.push(`| ${cell(c.name)} | ${c.platform} | ${c.status} / ${c.delivery ?? "–"} | ${fmt(c.spend)} ${c.currency} | ${fmt(c.conversions)} | ${fmt(c.roas)} | ${fmt(c.cpa)} |`);
     return lines.join("\n");
   }
   if (tool === "get_recommendations") {
@@ -87,20 +90,20 @@ function render(tool: string, d: Record<string, unknown>): string {
   if (tool === "get_search_terms" || tool === "get_keywords") {
     const rows = (d.rows as Record<string, unknown>[]) ?? [];
     lines.push(tool === "get_search_terms" ? "**Top search terms by cost**" : "**Top keywords by cost**", "", "| Term | Campaign | Clicks | Cost | Conv. | QS |", "|---|---|---|---|---|---|");
-    for (const r of rows.slice(0, 15)) lines.push(`| ${r.term ?? r.text} | ${r.campaign} | ${fmt(r.clicks, 0)} | ${fmt(r.spend)} ${r.currency} | ${fmt(r.conversions)} | ${r.qualityScore ?? "–"} |`);
+    for (const r of rows.slice(0, 15)) lines.push(`| ${cell(r.term ?? r.text)} | ${cell(r.campaign)} | ${fmt(r.clicks, 0)} | ${fmt(r.spend)} ${r.currency} | ${fmt(r.conversions)} | ${r.qualityScore ?? "–"} |`);
     return lines.join("\n");
   }
   if (tool === "get_meta_breakdown") {
     const rows = (d.rows as Record<string, unknown>[]) ?? [];
     if (!rows.length) return String(d.note ?? "No breakdown data synced for this period.");
     lines.push("**Meta breakdown**", "", "| Segment | Spend | Conv. | ROAS | CTR |", "|---|---|---|---|---|");
-    for (const r of rows.slice(0, 15)) lines.push(`| ${r.segment} | ${fmt(r.spend)} | ${fmt(r.conversions)} | ${fmt(r.roas)} | ${fmt(r.ctrPct)}% |`);
+    for (const r of rows.slice(0, 15)) lines.push(`| ${cell(r.segment)} | ${fmt(r.spend)} | ${fmt(r.conversions)} | ${fmt(r.roas)} | ${fmt(r.ctrPct)}% |`);
     return lines.join("\n");
   }
   if (tool === "get_impression_share") {
     const rows = (d.rows as Record<string, unknown>[]) ?? [];
     lines.push("**Search impression share**", "", "| Campaign | IS | Lost (budget) | Lost (rank) |", "|---|---|---|---|");
-    for (const r of rows) lines.push(`| ${r.name} | ${fmt(Number(r.searchImpressionShare) * 100, 1)}% | ${fmt(Number(r.budgetLost) * 100, 1)}% | ${fmt(Number(r.rankLost) * 100, 1)}% |`);
+    for (const r of rows) lines.push(`| ${cell(r.name)} | ${fmt(Number(r.searchImpressionShare) * 100, 1)}% | ${fmt(Number(r.budgetLost) * 100, 1)}% | ${fmt(Number(r.rankLost) * 100, 1)}% |`);
     return lines.join("\n");
   }
   return "```json\n" + JSON.stringify(d, null, 2).slice(0, 3000) + "\n```";

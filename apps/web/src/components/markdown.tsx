@@ -84,7 +84,15 @@ function blocks(src: string): ReactNode[] {
 }
 
 function MdTable({ rows }: { rows: string[] }) {
-  const cells = rows.map((r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()));
+  // Split on unescaped pipes only, so "BC \| Prospecting" stays one cell (GFM escaping).
+  const cells = rows.map((r) =>
+    r
+      .trim()
+      .replace(/^\|/, "")
+      .replace(/(?<!\\)\|$/, "")
+      .split(/(?<!\\)\|/)
+      .map((c) => c.trim().replace(/\\\|/g, "|")),
+  );
   const isSep = (r: string[]) => r.every((c) => /^:?-{2,}:?$/.test(c));
   const head = cells.length > 1 && isSep(cells[1]!) ? cells[0]! : null;
   const body = head ? cells.slice(2) : cells.filter((r) => !isSep(r));

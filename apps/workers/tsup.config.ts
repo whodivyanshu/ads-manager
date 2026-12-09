@@ -9,5 +9,7 @@ export default defineConfig({
   clean: true,
   sourcemap: true,
   splitting: false,
+  // Bundle workspace packages (they ship TypeScript sources); every npm package stays external.
   noExternal: [/^@adcontrol\//],
+  skipNodeModulesBundle: true,
 });

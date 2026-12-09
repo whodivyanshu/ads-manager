@@ -5,29 +5,41 @@ import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/core";
 import { cn, LOWER_IS_BETTER, relative, signedPct } from "@/lib/format";
 
-export function Delta({ value, metric, className }: { value: number | null | undefined; metric: string; className?: string }) {
-  if (value === null || value === undefined || !Number.isFinite(value)) return <span className={cn("text-xs text-faint", className)}>no comparison</span>;
+export function Delta({ value, metric, className, pill, onDark }: { value: number | null | undefined; metric: string; className?: string; pill?: boolean; onDark?: boolean }) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return <span className={cn("text-xs", onDark ? "text-white/40" : "text-faint", className)}>no comparison</span>;
   const up = value > 0;
   const flat = Math.abs(value) < 0.0005;
   const good = flat ? null : LOWER_IS_BETTER.has(metric) ? !up : up;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={cn("inline-flex items-center gap-0.5 text-xs font-medium", good === null ? "text-muted" : good ? "text-good" : "text-bad", className)}>
+    <span
+      className={cn(
+        "tabular inline-flex items-center gap-0.5 text-xs font-medium",
+        onDark ? (good === null ? "text-white/50" : good ? "text-[#5fd3a5]" : "text-[#ff8f86]") : good === null ? "text-muted" : good ? "text-good" : "text-bad",
+        pill && "h-5 rounded-full px-1.5",
+        pill && !onDark && (good === null ? "bg-ink/[0.05]" : good ? "bg-good-soft" : "bg-bad-soft"),
+        pill && onDark && "bg-white/10",
+        className,
+      )}
+    >
       {!flat && <Icon className="size-3.5" />}
       {signedPct(value)}
     </span>
   );
 }
 
-export function StatTile({ label, value, change, metric, hint, className }: { label: string; value: ReactNode; change?: number | null; metric: string; hint?: string; className?: string }) {
+export function StatTile({ label, value, change, metric, hint, className, children }: { label: string; value: ReactNode; change?: number | null; metric: string; hint?: string; className?: string; children?: ReactNode }) {
   return (
-    <div className={cn("rounded-card border border-line bg-surface p-4 shadow-card", className)}>
-      <p className="flex items-center gap-1 text-xs font-medium text-muted" title={hint}>
-        {label}
-        {hint && <Info className="size-3 text-faint" />}
-      </p>
-      <p className="tabular mt-1.5 text-2xl font-semibold tracking-tight text-ink">{value}</p>
-      <div className="mt-1">{change !== undefined && <Delta value={change} metric={metric} />}</div>
+    <div className={cn("flex flex-col rounded-card bg-surface p-4 shadow-card", className)}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-1 text-xs font-medium text-muted" title={hint}>
+          {label}
+          {hint && <Info className="size-3 text-faint" />}
+        </p>
+        {change !== undefined && <Delta value={change} metric={metric} pill />}
+      </div>
+      <p className="tabular mt-2 text-[26px] leading-none font-semibold tracking-[-0.03em] text-ink">{value}</p>
+      {children && <div className="-mx-1 mt-auto pt-3">{children}</div>}
     </div>
   );
 }

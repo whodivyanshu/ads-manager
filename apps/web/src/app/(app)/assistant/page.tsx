@@ -147,7 +147,7 @@ function Assistant() {
   const showEmpty = !conversationId && !pending;
 
   return (
-    <div className="-mx-4 -my-6 flex h-[calc(100dvh-3.5rem-var(--shell-banners,0px))] min-h-[480px] lg:-mx-6">
+    <div className="-mx-4 -mt-3 -mb-10 flex h-[calc(100dvh-3.5rem-var(--shell-banners,0px))] min-h-[480px] lg:-mx-8">
       {/* Conversation list */}
       <aside
         className={cn(

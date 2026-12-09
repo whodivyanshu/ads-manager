@@ -1,42 +1,68 @@
 @import "tailwindcss";
 
+/*
+ * AdControl design tokens.
+ * Warm-neutral canvas, white tiles with hairline rings and layered soft shadows,
+ * near-black primary actions, one restrained accent (iris). Every page inherits these,
+ * including Tailwind's gray scale, which is remapped to a neutral (non-blue) ramp.
+ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-canvas: #f6f7f9;
+  --color-gray-50: #fafaf9;
+  --color-gray-100: #f4f4f2;
+  --color-gray-200: #e7e7e4;
+  --color-gray-300: #d6d6d2;
+  --color-gray-400: #a8a8a3;
+  --color-gray-500: #78786f;
+  --color-gray-600: #57574f;
+  --color-gray-700: #3f3f3a;
+  --color-gray-800: #282825;
+  --color-gray-900: #191917;
+  --color-gray-950: #0d0d0c;
+
+  --color-canvas: #f4f4f1;
   --color-surface: #ffffff;
-  --color-line: #e5e7eb;
-  --color-line-strong: #d1d5db;
-  --color-ink: #111827;
-  --color-ink-2: #374151;
-  --color-muted: #6b7280;
-  --color-faint: #9ca3af;
+  --color-sunken: #f9f9f7;
+  --color-line: #e9e9e5;
+  --color-line-strong: #dadad5;
+  --color-ink: #161615;
+  --color-ink-2: #3a3a36;
+  --color-muted: #6f6f68;
+  --color-faint: #a2a29b;
 
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
+  --color-brand-50: #f1f1fe;
+  --color-brand-100: #e3e3fc;
+  --color-brand-500: #6d6af0;
+  --color-brand-600: #5b57e3;
+  --color-brand-700: #4743c4;
 
   --color-meta: #0866ff;
-  --color-meta-soft: #e7f0ff;
+  --color-meta-soft: #edf3ff;
   --color-google: #1a73e8;
   --color-google-green: #188038;
-  --color-google-soft: #e6f4ea;
+  --color-google-soft: #eaf6ee;
 
-  --color-good: #059669;
-  --color-good-soft: #ecfdf5;
-  --color-warn: #b45309;
-  --color-warn-soft: #fffbeb;
-  --color-bad: #dc2626;
-  --color-bad-soft: #fef2f2;
-  --color-info: #2563eb;
-  --color-info-soft: #eff6ff;
+  --color-good: #0f8a5f;
+  --color-good-soft: #ebf8f2;
+  --color-warn: #b25e09;
+  --color-warn-soft: #fff6e8;
+  --color-bad: #d6342c;
+  --color-bad-soft: #fff0ee;
+  --color-info: #2f6fdc;
+  --color-info-soft: #eef4ff;
 
-  --radius-card: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
-  --shadow-pop: 0 10px 30px -10px rgb(16 24 40 / 0.25), 0 4px 10px -4px rgb(16 24 40 / 0.1);
+  --radius-card: 1.125rem;
+  --shadow-card: 0 0 0 1px rgb(22 22 21 / 0.035), 0 1px 1px rgb(22 22 21 / 0.03), 0 2px 4px -1px rgb(22 22 21 / 0.035), 0 8px 16px -8px rgb(22 22 21 / 0.05);
+  --shadow-raise: 0 0 0 1px rgb(22 22 21 / 0.05), 0 2px 3px rgb(22 22 21 / 0.05), 0 12px 24px -10px rgb(22 22 21 / 0.12);
+  --shadow-pop: 0 0 0 1px rgb(22 22 21 / 0.06), 0 16px 40px -12px rgb(22 22 21 / 0.28), 0 6px 12px -6px rgb(22 22 21 / 0.12);
+  --shadow-button: 0 1px 1px rgb(22 22 21 / 0.06), 0 1px 2px rgb(22 22 21 / 0.06), inset 0 -1px 0 rgb(22 22 21 / 0.04);
+  --shadow-ink: 0 1px 2px rgb(22 22 21 / 0.24), 0 0 0 1px rgb(22 22 21 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.14);
+
+  --animate-fade-in: fade-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-float: float 7s ease-in-out infinite;
 }
 
 @layer base {
@@ -46,7 +72,13 @@
   }
   body {
     @apply bg-canvas text-ink;
-    font-feature-settings: "cv11", "ss01";
+    font-feature-settings: "ss01", "cv11";
+    letter-spacing: -0.006em;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
   :focus-visible {
     outline: 2px solid var(--color-brand-500);
@@ -64,18 +96,69 @@
   .scrollbar-thin {
     scrollbar-width: thin;
   }
+  /* Faint drafting grid used behind hero and empty tiles. */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgb(22 22 21 / 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(22 22 21 / 0.045) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .bg-grid-fade {
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+  }
+  .bg-dots-light {
+    background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.12) 1px, transparent 0);
+    background-size: 18px 18px;
+  }
+  /* Bento stagger: children rise in sequence once. */
+  .stagger > * {
+    animation: var(--animate-rise);
+  }
+  .stagger > *:nth-child(2) { animation-delay: 40ms; }
+  .stagger > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger > *:nth-child(4) { animation-delay: 120ms; }
+  .stagger > *:nth-child(5) { animation-delay: 160ms; }
+  .stagger > *:nth-child(6) { animation-delay: 200ms; }
+  .stagger > *:nth-child(7) { animation-delay: 240ms; }
+  .stagger > *:nth-child(n + 8) { animation-delay: 280ms; }
 }
 
 @keyframes fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(4px) scale(0.99);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-.animate-fade-in {
-  animation: fade-in 160ms ease-out;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
 }

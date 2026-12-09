@@ -22,7 +22,7 @@ export function Popover({ trigger, children, align = "left", className }: { trig
     <div ref={ref} className="relative">
       <div onClick={() => setOpen((o) => !o)}>{trigger(open)}</div>
       {open && (
-        <div className={cn("animate-fade-in absolute top-full z-40 mt-1 min-w-56 rounded-lg border border-line bg-surface p-1 shadow-pop", align === "right" ? "right-0" : "left-0", className)}>
+        <div className={cn("animate-fade-in absolute top-full z-40 mt-1.5 min-w-56 rounded-xl bg-surface p-1 shadow-pop", align === "right" ? "right-0" : "left-0", className)}>
           {children(() => setOpen(false))}
         </div>
       )}
@@ -36,7 +36,7 @@ export function MultiSelect({ label, options, value, onChange, emptyLabel = "All
   return (
     <Popover
       trigger={(open) => (
-        <button className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border bg-surface px-2.5 text-sm shadow-sm hover:bg-gray-50", value.length ? "border-brand-500/50 text-brand-700" : "border-line-strong text-ink-2", open && "ring-2 ring-brand-100")}>
+        <button className={cn("inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-surface px-2.5 text-[13px] shadow-button ring-1 transition-shadow hover:ring-gray-400/60", value.length ? "text-ink ring-ink/40" : "text-ink-2 ring-line-strong", open && "ring-2 ring-brand-500/70")}>
           {icon}
           <span className="text-muted">{label}:</span>
           <span className="max-w-40 truncate font-medium">{summary}</span>

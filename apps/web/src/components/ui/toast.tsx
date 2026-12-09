@@ -30,7 +30,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => {
           const Icon = icons[t.tone];
           return (
-            <div key={t.id} className="animate-fade-in pointer-events-auto flex gap-3 rounded-lg border border-line bg-surface p-3 shadow-pop">
+            <div key={t.id} className="animate-fade-in pointer-events-auto flex gap-3 rounded-2xl bg-surface p-3.5 shadow-pop">
               <Icon className={cn("mt-0.5 size-4 shrink-0", colors[t.tone])} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-ink">{t.title}</p>
